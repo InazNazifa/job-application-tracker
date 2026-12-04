@@ -13,3 +13,25 @@
   in memory with dates moved to today) and local mode (SQLite file at JOBS_DB_PATH).
 - Redaction of emails, phone numbers, addresses, IC and passport-like numbers and links
   before any AI request, with counts per kind (names and employers are a stated limit).
+- Resume reading from PDF, DOCX or pasted text with size, type, magic-byte, password, damage
+  and scanned-PDF checks (#3, AC10, AC11).
+- Skill dictionary of 95 skills with synonyms in `config/skills.yaml`, whole-word matching with
+  short-name and negation rules, source line per skill, and a labelled evaluation set with
+  `scripts/evaluate_skills.py` (hold-out precision 95.4%, recall 98.4%) (#4, AC12-AC14, AC18).
+- Resume save with a unique version name; match report with matched, missing and "mentioned
+  but negated" skills and their source lines, rough text overlap (TF-IDF) with the fixed
+  caption, edge-case messages, and results saved with the method version (#5, AC10, AC15-AC17).
+- Dashboard figures: funnel from status history, applications per week with empty weeks,
+  response and interview rates by source and by month with counts, median days to reply, and
+  percentages only for groups of 10 or more (#8, AC19-AC23).
+- Streamlit app (`app.py`) with five pages: Applications (quick-path add form, filters and
+  search, status change offering only allowed moves, edit, history newest first), Follow-ups
+  (overdue and due today, mark done, postpone 1-30 days), Match (add a resume by upload or
+  paste, evidence tables, then the rough overlap with its caption), Dashboard (funnel and weekly
+  bar charts with values on the bars, rate tables with counts) and Settings (AI shown as Off,
+  data notice and limitations, CSV export, import with per-row report, delete all). Overdue
+  count in the sidebar on every page; demo notice on upload pages (#9, #10).
+- Daily follow-up file `scripts/followups_daily.py` writing `output/followups-YYYY-MM-DD.txt`,
+  with Task Scheduler create and delete commands in `docs/deployment.md` (#13, AC42, AC43).
+- Docs: `docs/limitations.md` and `docs/user-guide.md`; methodology, design, controls, data
+  dictionary and testing updated with the matching, dashboard and screen work.
