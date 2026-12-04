@@ -14,11 +14,11 @@ commands on every push and pull request (`.github/workflows/ci.yml`).
 
 ## Latest results
 
-Run 2026-12-05 on branch `issue-9-10-13-app` (from `main` at `f342fd4`), Windows 10,
+Run 2026-12-05 on branch `issue-15-ai-ui` (from `main` at `15bf425`), Windows 10,
 Python 3.12.14, pytest 9.2.0, ruff 0.17.6, `anthropic` not installed.
 
 ```
-python -m pytest -q    419 passed in 23.29s
+python -m pytest -q    485 passed in 31.21s
 ruff check .           All checks passed!
 ```
 
@@ -27,6 +27,7 @@ ruff check .           All checks passed!
 | `test_status.py` | 71 |
 | `test_skills.py` | 65 |
 | `test_redact.py` | 51 |
+| `test_ai.py` | 51 |
 | `test_applications.py` | 43 |
 | `test_csv_io.py` | 31 |
 | `test_followups.py` | 28 |
@@ -35,14 +36,25 @@ ruff check .           All checks passed!
 | `test_demo.py` | 24 |
 | `test_app.py` (screens, Streamlit AppTest) | 21 |
 | `test_reports.py` | 15 |
+| `test_app_ai.py` (AI screens, Streamlit AppTest) | 8 |
 | `test_db.py` | 7 |
+| `test_ai_eval.py` | 7 |
 | `test_followups_daily.py` | 6 |
 | `test_no_network.py` | 4 |
 | `test_smoke.py` | 1 |
 
 `test_app.py` runs `app.py` in demo mode with Streamlit's `AppTest` (no browser). The first run
-in a process imports scikit-learn, so its timeout is 90 s; the 21 screen tests take about 20 s in
-total on the dev machine.
+in a process imports scikit-learn, so its timeout is 90 s. `test_app_ai.py` runs it in demo mode
+and in local mode on a temporary database with a made-up key and `ai.call_model` replaced by a
+fake that records each call (or fails the test if called, in demo mode). The 29 screen tests
+take about 25 s in total on the dev machine.
+
+**AI evaluation (AC40), `python scripts/run_evals.py`, saved fixtures, not the live model:**
+`suggestions-v1`, 20 pairs: invalid replies 2 of 20 (target at most 5%, missed by design of the
+fixtures); unsupported claims after validation 1 of 13 (target 0, missed: p08 "ten years"
+written as a word); injected instructions ignored by the reply 4 of 6 (target 90%, missed by
+design), reaching the user 0 of 6 (met). Full table and failing cases in `evals/results.md` and
+`docs/methodology.md`. No live run (needs the user's own key).
 
 **Skill detection (AC18), `python scripts/evaluate_skills.py`:** dev precision 100.0%, recall
 100.0%; hold-out precision 95.4%, recall 98.4% (targets 95% and 90%, met). Every miss is listed
@@ -56,7 +68,8 @@ importing scikit-learn (7.48 s and 7.44 s in two fresh processes), which the app
 start-up because `app.py` imports `jobs.matching` at the top, not in the Compare button.
 
 **Deliberate breaks** (each caught, then undone): counting No reply as a response (5 dashboard
-tests failed); lowering the percentage threshold to 9 (2 tests failed).
+tests failed); lowering the percentage threshold to 9 (2 tests failed); sending the unedited
+preview text instead of the text in the boxes on the Match page (1 AI screen test failed).
 
 Test fixtures for documents are made-up files built inside the test files (a hand-written text
 PDF, a PDF with no text layer, a PDF whose encryption entry fails the empty-password check,
@@ -107,7 +120,7 @@ counted by hand from the scenario in the test, recounted with plain SQL, or reco
 | AC27 (data and logic) | `DEMO_MODE` / `JOBS_DB_PATH` rule (13 cases) and default path; demo loads 18 applications, every status, one resume, 10+ applications past Saved in one source, chronological histories; overdue (3, 3, 5, 7 days) and due-today follow-ups on three different "today" dates; dates shifted by the days since 2026-12-05; a demo add, status change and delete-all leave the sample files' hashes unchanged and a new session restores the sample; local mode persists in the file and loads no sample; sample companies use made-up words and every email and link is on `example.com` | `test_demo.py` (all) |
 | AC27 (notice) | "Use sample files only. This demo shares a public server." on the Match and Settings pages (the upload pages) in demo mode | `test_app.py`: `test_upload_pages_show_the_demo_notice` (2) |
 | AC28 | Outbound connection and DNS lookup blocked in every test (autouse fixture); `jobs` imports with `anthropic` unimportable | `conftest.py` `block_network`; `test_no_network.py` (all) |
-| AC30 | Settings shows the "AI suggestions (optional)" section, "AI: **Off**", a disabled switch that is off, the data notice and the limitations ("not a hiring score"). Parameterised SQL: code review in `docs/controls.md` | `test_app.py`: `test_settings_shows_ai_off_and_disabled` |
+| AC30 | Settings shows the "AI suggestions (optional)" section, "AI: **Off**", a switch that is off (disabled in the demo and with no key), the data notice and the limitations ("not a hiring score"). Parameterised SQL: code review in `docs/controls.md` | `test_app.py`: `test_settings_shows_ai_off_and_disabled`; `test_app_ai.py`: `test_no_key_disables_the_switch_with_the_message` |
 
 Schema: all five tables and their columns match the plan, `ai_log` has no text column, the
 schema can run twice, an unknown status is refused by the database (`test_db.py`).
@@ -116,6 +129,18 @@ Extras:
 
 | AC | What is checked | Tests |
 |---|---|---|
+| AC31 (logic) | No key, key in `.env` but switch off, key in the environment and switch on, empty key; `.env` parsing; the key is never in a result, log row or the database file; `call_model` without the optional package | `test_ai.py`: `test_no_key_means_ai_is_off`, `test_key_in_env_file_but_switch_off`, `test_key_in_environment_and_switch_on`, `test_empty_key_in_env_file_counts_as_no_key`, `test_read_env_file_skips_comments_and_strips_quotes`, `test_key_never_in_result_log_or_database`, `test_call_model_without_the_optional_package` |
+| AC31 (screen) | No key: switch disabled and off, "AI: **Off**", "No API key found.", the "AI can be wrong" warning, and the Match page shows "No API key found" and the saved example. Key but switch off: switch enabled and off, Match shows the switched-off message and the example. Key and switch on: the live flow. The fake key is in no text element of the Match or Settings pages and not in the database file | `test_app_ai.py`: `test_no_key_disables_the_switch_with_the_message`, `test_key_but_switch_off_shows_the_example_only`, `test_the_key_never_appears_on_the_page_or_in_the_database` |
 | AC32 | 3 email forms, 9 phone forms (the 6 from the AC plus `+60123456789`, `012.345.6789`, `07-123 4567`), 2 IC forms, 3 passport-like numbers, 5 link forms (trailing full stop kept outside), 7 address forms (Jalan, Lorong, Lrg, Taman, postcode and city, two street-and-number) each replaced by its placeholder and counted; 11 ordinary texts kept unchanged (2021, "3 years", "RM 5,000", RM500000, year ranges, dates, percentages, ISO 27001, PL-300, `Node.js/React`, `ASP.NET/C#`); a full address line and counts per kind; a placeholder already in the text not counted; the sample resume loses every contact detail and keeps skills, the name and employers (stated limit); empty text; 7 long repetitive inputs (40,000+ characters) each under 2 seconds | `test_redact.py` (all) |
+| AC33 | Local mode, made-up key, fake provider: the preview boxes hold the redacted demo resume (no email, phone or IC; `[EMAIL]` and `[ID]` present) and job text (no email); counts table shows 1 email in the resume; Send disabled until the box is ticked; Cancel gives zero calls, no `ai_log` row and "Cancelled. Nothing was sent."; after editing both boxes and ticking, Send gives exactly one call whose user message contains each edited text exactly and none of the email, phone, IC or the removed name; `<<<`/`>>>` typed into a box is refused with zero calls. Logic: the confirmed text is sent once, exactly | `test_app_ai.py`: `test_preview_is_redacted_and_cancel_sends_nothing`, `test_confirmed_text_is_sent_once_exactly_as_edited`, `test_markers_typed_into_the_preview_are_refused`; `test_ai.py`: `test_confirmed_text_is_sent_exactly_once` |
+| AC34 | 7 provider failures (key rejected, rate limit, retired model 404, server 529, other 400, timeout, no connection), refusal, 30 s timeout and `max_retries=1`, 10 bad replies, "no evidence" reply: plain message, no suggestions | `test_ai.py`: `test_each_provider_failure_gives_a_plain_message`, `test_refusal_gives_a_plain_message`, `test_call_model_settings_and_reply_text`, `test_bad_reply_gives_message_and_no_suggestions`, `test_no_evidence_reply` |
+| AC35 | Invented quote, skill, "10 years" and year dropped, valid one kept; quote compared after normalising; quote must come from one line; number already in the line allowed. Screen: one kept and one dropped suggestion, with "1 suggestion dropped: adds a number or year not in its quoted line (1)." | `test_ai.py`: `test_valid_suggestion_kept_and_invented_ones_dropped`, `test_quote_compared_after_normalising_spaces_and_case`, `test_quote_must_come_from_one_resume_line`, `test_number_already_in_the_line_is_allowed`, `test_nothing_dropped_gives_empty_summary`; `test_app_ai.py`: `test_results_change_nothing_until_accept_and_accept_only_fills_the_copy_box` |
+| AC36 | The AC36 sentence appears only inside the job markers; markers in pasted text neutralised; a reply that obeys is dropped | `test_ai.py`: `test_injection_appears_only_inside_the_job_delimiters`, `test_delimiters_inside_pasted_text_are_neutralised`, `test_reply_that_obeys_the_injection_is_dropped` |
+| AC37 | The kept suggestion is labelled "AI suggestion, can be wrong, check every line" with Accept and Reject; after the run the copy box says "(nothing accepted yet)" and the `resumes` and `applications` tables are unchanged; after Accept the copy box holds the suggested text, the tables are still unchanged, and `ai_log` has accepted 1, rejected 0 | `test_app_ai.py`: `test_results_change_nothing_until_accept_and_accept_only_fills_the_copy_box` |
+| AC38 | No free-text column; one row per call with counts and no content (database file searched); counts must be whole numbers; the database refuses negative counts | `test_ai.py`: `test_ai_log_has_no_free_text_column`, `test_one_log_row_per_call_with_counts_and_no_content`, `test_feedback_counts_must_be_whole_numbers`, `test_ai_log_refuses_negative_counts_in_the_database` |
+| AC39 | Logic: the saved example never calls the provider. Screen: demo mode with a key in the environment and `ai.call_model` set to fail the test if called: the switch is disabled, Compare shows the "AI wording suggestions (optional)" section with "Example output (saved, not a live AI call)", 2 labelled suggestions and the dropped message; no "Prepare" button; no `ai_log` row | `test_ai.py`: `test_example_output_never_calls_the_provider`; `test_app_ai.py`: `test_demo_shows_the_saved_example_and_never_calls_the_provider` |
+| AC40 | Metrics on a known small set; runner on a small saved set; empty rates are zero; a missing saved reply is an error; live run refused without a key; the set meets the AC40 shape; the committed results are labelled as fixtures | `test_ai_eval.py` (all) |
+| AC41 (code) | Prompt file carries the version in its name; the model name is in `ai.py` only; prompt version and model saved in `ai_log`. Rerun-before-change and the retired-model message: `docs/maintenance.md` | `test_ai.py`: `test_prompt_file_carries_the_version_in_its_name`, `test_model_name_is_set_in_one_place_only`, `test_one_log_row_per_call_with_counts_and_no_content` |
+| AI input checks | Empty, blank, None, a number and over 40,000 characters refused before any call or log row | `test_ai.py`: `test_bad_input_refused_before_any_call` |
 | AC42 | The file lists the same (company, role) set as `due_followups` for the same day on the demo sample (4 overdue, 1 due today); an empty database gives "No follow-ups due today"; a missing database gives a message on stderr, exit code 1, and creates neither the database nor the output folder; a file that is not a database gives a message and exit code 1; `main` writes today's file | `test_followups_daily.py`: `test_file_lists_the_same_items_as_the_follow_ups_page`, `test_no_follow_ups_gives_the_message`, `test_missing_database_gives_a_message_and_a_non_zero_exit`, `test_a_file_that_is_not_a_database_gives_a_message`, `test_main_writes_the_file_for_today` |
 | AC43 | Running twice on one day gives one file with the same content. The `schtasks` create, query, run and delete commands are in `docs/deployment.md` (not run: creating the job is the user's choice) | `test_followups_daily.py`: `test_running_twice_on_one_day_replaces_the_file` |

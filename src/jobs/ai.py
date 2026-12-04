@@ -331,10 +331,12 @@ def check_reply(raw: str, resume_text: str, skills: list[Skill]) -> AIResult:
 # ---------- running a request, logging counts (AC38) ----------
 
 def suggest(conn: sqlite3.Connection, resume_text: str, job_text: str, skills: list[Skill],
-            provider=call_model) -> AIResult:
+            provider=None) -> AIResult:
     """Send the confirmed texts exactly as given and return the checked suggestions.
     Writes one ai_log row (counts only, no text) for every call made. The page checks
-    ai_status first; `provider` is replaced in tests."""
+    ai_status first; `provider` is replaced in tests. It defaults to call_model, looked up
+    at call time so a test can replace ai.call_model for the whole app."""
+    provider = provider or call_model
     check_texts(resume_text, job_text)
     system = load_prompt(PROMPT_VERSION)
     user = build_user_message(resume_text, job_text)

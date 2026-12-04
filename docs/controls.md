@@ -54,7 +54,9 @@ value goes in through a `:name` placeholder, never by building SQL text (code re
 
 ## No network
 
-The core makes no network calls. Every test runs with outbound connections and DNS lookups
+The core makes no network calls. The only outbound call in the whole app is the optional AI
+request, made by `ai.call_model` after the user confirms the text (see Responsible AI below).
+Every test runs with outbound connections and DNS lookups
 blocked by an autouse fixture in `tests/conftest.py`; any attempt fails the test, even if the code
 caught the error. Loopback (127.0.0.1) stays open because Python on Windows builds
 `socket.socketpair()` with it. A test imports every `jobs` module with `anthropic` made
@@ -131,6 +133,48 @@ Assumption 5); the safety net is the mandatory preview, where the user reads, ca
 confirm the exact text before it is sent (AC33). The app's Settings page states this limit
 (AC30).
 
+## Responsible AI (optional suggestions, AC31-AC39)
+
+- **Off by default, user's own key.** AI runs only in local mode, with `ANTHROPIC_API_KEY` set
+  in the environment or `.env` (git-ignored), AND the Settings switch on. With no key the switch
+  is disabled with "No API key found". The hosted demo has no key and checks demo mode on its
+  own, so it never calls the provider; it shows a saved example labelled "Example output
+  (saved, not a live AI call)" (AC39, tested with a provider that fails the test if called).
+- **Key handling.** The key is read only inside `ai.py` (`_api_key`), used only by
+  `call_model`. `has_api_key`/`ai_status` return a yes/no and a message, never the key. It is
+  not in any result, message, log row, export or page: tests search the result, the whole
+  database file and every text element of the Match and Settings pages for a fake key.
+- **Redaction preview, then confirmation (AC32, AC33).** Step 1 redacts the resume and the job
+  text and shows how many of each kind were replaced. Step 2 shows the exact text that will be
+  sent, in two editable boxes (marker strings already neutralised, so what is shown is what is
+  sent). Step 3: Send stays disabled until the user ticks "I have checked this text and want to
+  send it". Cancel sends nothing and logs nothing. Whatever is in the boxes at Send is sent,
+  exactly; if the user types `<<<` or `>>>` back in, Send is refused with a message instead of
+  changing the text. Tested with a fake provider: Cancel gives zero calls; Send gives one call
+  containing the edited text exactly and none of the demo resume's email, phone or IC.
+- **No content in the log (AC38).** `ai_log` has only created_at, prompt_version, model,
+  input_chars, accepted_count, rejected_count. A test checks the column list and searches the
+  database file for resume and suggestion sentences.
+- **Prompt injection (AC36).** The job text and resume go between markers, marker strings in
+  the text are broken up, and the prompt says text inside the markers is data. A reply that
+  obeys anyway is dropped when it adds a skill or number not in its quoted line (AC35). Limit:
+  an obeyed instruction that adds neither (for example praise) is not caught by the checks; the
+  user's Accept is the safety net.
+- **Unsupported claims (AC35).** Each suggestion must quote a line of the confirmed resume and
+  may not add a dictionary skill or a number. The page states how many were dropped and why.
+  Limits are in `docs/methodology.md` (numbers written as words, skills not in the dictionary).
+- **Human in the loop (AC37).** Every suggestion is labelled "AI suggestion, can be wrong,
+  check every line" with Accept and Reject. Nothing changes the saved resume or the application;
+  Accept only adds the text to a copy box on the page. Tested: after a run, and after an Accept,
+  the `resumes` and `applications` tables are unchanged.
+- **Failures (AC34).** Every provider failure (key rejected, rate limit, retired model, server
+  error, other refused request, 30-second timeout, no connection, refusal) and every bad reply
+  (invalid JSON, wrong schema) becomes a plain message and no suggestions; the rest of the page
+  keeps working. At most one retry (SDK `max_retries=1`).
+- **Tests never call the provider.** `suggest` and the app get a fake provider, `call_model` is
+  tested against a fake `anthropic` module, and the network is blocked in every test (AC28).
+- **Spend.** A monthly spend limit at the provider is the user's own step (`docs/deployment.md`).
+
 ## Screens (app.py)
 
 - Every action that can fail shows the logic's plain message (`InputError`, `DocumentError`,
@@ -142,8 +186,8 @@ confirm the exact text before it is sent (AC33). The app's Settings page states 
   public server."
 - "Delete all my data" runs only when the typed word is exactly `DELETE`; anything else shows
   "Nothing was deleted..." and changes nothing.
-- The AI switch on Settings is shown as Off and disabled: AI suggestions are not built in this
-  version, so nothing can be sent anywhere.
+- The AI switch on Settings is Off by default and can be turned on only in local mode with a
+  key; otherwise it is disabled ("No API key found", or a demo note). See Responsible AI below.
 - `.streamlit/config.toml` turns off Streamlit's usage statistics.
 
 ## Daily follow-up script

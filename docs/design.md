@@ -12,13 +12,17 @@ flowchart LR
   UI --> MT[matching.py<br/>match report, saved result]
   UI --> RP[reports.py<br/>dashboard figures]
   UI --> M[demo.py<br/>demo or local database]
+  UI --> R[redact.py<br/>placeholders before AI]
+  UI --> AI[ai.py<br/>prompt, call_model, reply checks]
+  AI --> SK
+  AI --> D
+  EV[scripts/run_evals.py<br/>ai_eval.py] --> AI
   SCR[scripts/followups_daily.py] --> F
   MT --> SK[skills.py<br/>config/skills.yaml, negation]
   MT --> SIM[similarity.py<br/>TF-IDF overlap]
   C -->|clean_form| A
   M -->|import sample| C
   M -->|replay moves| A
-  R[redact.py<br/>placeholders before AI]
   A --> S[status.py<br/>allowed moves]
   F --> A
   A --> D[db.py]
@@ -41,7 +45,8 @@ flowchart LR
 - `csv_io.py` reuses `applications.clean_form` for every imported row, so the Add form and the
   import can never disagree about what is valid. Imported rows are stored as given (the "move to
   Applied" date rule is not applied), so export then import gives back the same applications.
-- `redact.py` is ready for the optional AI suggestions; no screen uses it yet.
+- `ai.py` holds all AI logic; `call_model` is the only function that talks to the provider,
+  and `anthropic` is imported inside it only, so the app runs without the package.
 
 ## Screens
 
@@ -49,9 +54,9 @@ flowchart LR
 |---|---|---|
 | Applications | Add form (quick path: company, role, source, status; other fields under "More details"); table with status and source filters and a company/role search; the selected application's details, a status box with only the allowed next statuses, an Edit form, and the history newest first | `applications.add_application`, `list_applications`, `list_message`, `change_status`, `edit_application`, `history` |
 | Follow-ups | Overdue (with days overdue) and Due today tables; Mark done; Postpone by 1-30 days | `followups.due_followups`, `mark_done`, `postpone` |
-| Match | Pick an application and a resume, Compare: message, matched skills (resume line, job line), missing skills (job line), mentioned but negated, then "Rough text overlap: NN%" with its fixed caption. Add a resume by PDF/DOCX upload or pasted text with a version name | `matching.run_match`, `resumes.save_resume`, `documents.read_resume_file`, `read_pasted_text` |
+| Match | Pick an application and a resume, Compare: message, matched skills (resume line, job line), missing skills (job line), mentioned but negated, then "Rough text overlap: NN%" with its fixed caption. Then "AI wording suggestions (optional)": the saved example (demo, no key or switch off) or the live flow (see AI flow below). Add a resume by PDF/DOCX upload or pasted text with a version name | `matching.run_match`, `resumes.save_resume`, `documents.read_resume_file`, `read_pasted_text`, `redact.redact`, `ai.ai_status`, `ai.neutralise`, `ai.suggest`, `ai.record_feedback`, `ai.example_output` |
 | Dashboard | Funnel bar chart and ended counts; applications per week bar chart; response and interview rates (total, by source, by month) as counts with a percentage only for groups of 10 or more; median days to reply | `reports.build_dashboard` |
-| Settings | AI shown as Off with the switch disabled and an "AI suggestions (optional)" placeholder; what the tool does with the data; limitations; export (two CSV downloads); import with a template and a per-row report; delete all with typed DELETE | `csv_io.*` |
+| Settings | "AI suggestions (optional)": the AI switch (Off by default, enabled only in local mode with a key, otherwise disabled with "No API key found"), "AI: Off/On", the "AI can be wrong" warning; what the tool does with the data; limitations; export (two CSV downloads); import with a template and a per-row report; delete all with typed DELETE | `ai.has_api_key`, `csv_io.*` |
 
 The sidebar on every page shows the page choice, demo or local mode, and "Follow-ups: N overdue"
 from `due_followups(...).sidebar_label`.
@@ -92,6 +97,60 @@ Screen decisions and the reasons:
 - `reports.build_dashboard(conn) -> Dashboard` with `message`, `funnel`, `weekly`, `total`,
   `by_source`, `by_month`, `median_days_to_reply`, `median_days_text`. A missing percentage is
   None in `total` and NaN in the tables, so the page tests it with `pd.isna`.
+
+- `redact.redact(text) -> Redaction` with `text` and `counts` per kind (EMAIL, PHONE, ADDRESS,
+  ID, LINK).
+- `ai.ai_status(switch_on, env_path=None) -> (available, message)`: message "No API key found"
+  with no key, `SWITCH_OFF_MESSAGE` with a key but the switch off, "" when available.
+  `ai.has_api_key()` gives the key check alone. Neither ever returns the key.
+- `ai.suggest(conn, resume_text, job_text, skills, provider=None) -> AIResult`. Sends the given
+  texts (the ones the user confirmed), writes one `ai_log` row, checks the reply. Refuses empty,
+  non-text or over 40,000-character input with `InputError` (nothing sent, nothing logged). The
+  provider defaults to `ai.call_model`, looked up at call time, so a test can replace
+  `ai.call_model` for the whole app.
+- `AIResult`: `suggestions` (kept: `source_line`, `suggested_text`, `reason`), `dropped`
+  (`suggestion`, `reason`, `detail`), `no_evidence`, `message` (plain failure text or None),
+  `label`, `log_id`, and `dropped_summary()`, for example "1 suggestion dropped: adds a number
+  or year not in its quoted line (1)."
+- `ai.record_feedback(conn, log_id, accepted, rejected)` saves the Accept and Reject totals.
+- `ai.example_output(skills) -> (pair, AIResult)`: the saved demo reply through the same checks,
+  labelled "Example output (saved, not a live AI call)"; never calls the provider, logs nothing.
+- `ai.neutralise(text)` turns `<<<` and `>>>` into `(((` and `)))`.
+
+## AI flow (Match page)
+
+```mermaid
+flowchart TD
+  C[Compare] --> G{"demo mode, or ai_status(switch) not available?"}
+  G -->|yes| EX["example_output: saved reply, same checks, labelled; provider never called"]
+  G -->|no| P[Prepare the text to send]
+  P --> R1["Step 1: redact.redact on resume and job text, counts per kind"]
+  R1 --> R2["Step 2: neutralise markers, show the exact text in two editable boxes"]
+  R2 --> R3["Step 3: tick 'I have checked this text and want to send it'"]
+  R3 -->|Cancel| N[Nothing sent, nothing logged]
+  R3 -->|Send| S["ai.suggest(confirmed text): one ai_log row, one call_model request"]
+  S --> V["reply checks: schema, quote in resume, no new skill or number"]
+  V --> RES["kept suggestions with Accept / Reject, dropped count and reasons"]
+  RES -->|Accept| CB[Copy box on the page only]
+  RES -->|Accept / Reject| L["record_feedback: counts in ai_log"]
+```
+
+Decisions and the reasons:
+
+- **Neutralised before the preview, not after.** `build_user_message` changes `<<<`/`>>>` so a
+  job posting cannot close a marker (AC36). The page does that change before showing the text,
+  so the boxes hold exactly what will be sent. If the user types `<<<` or `>>>` back in, Send is
+  refused with a message rather than silently changing the confirmed text (AC33).
+- **The comparison is kept in the session** (`st.session_state.match`), because ticking the box
+  or clicking Accept reruns the page. A new Compare, another application or resume, or Delete
+  all clears it and the AI state with it.
+- **The switch value is kept in `st.session_state.ai_on`**, not in a widget key, because
+  Streamlit forgets widget values when the page that holds them is not shown.
+- **Accept never writes to `resumes` or `applications`.** It adds the text to a copy box
+  (`st.code`, which has a copy button) and updates the counts in `ai_log`. Suggestion text is
+  shown with `st.text` and `st.code`, never as markdown, because it comes from outside.
+- **Demo mode is checked on its own**, not only through the switch, so the hosted demo cannot
+  call the provider even if a key were set there (AC39).
 
 ## Follow-up flow
 

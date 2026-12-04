@@ -62,15 +62,27 @@ What the tool cannot do, known issues, and ideas for later. Measured figures are
   read and confirm the exact text before anything is sent.
 - Over-redaction is possible (a purchase order number like `PO123456` is replaced as an ID).
 
+## AI suggestions (optional)
+
+- AI can be wrong. The checks catch invented quotes, dictionary skills and numbers written in
+  digits, but not numbers written as words ("ten years", the published p08 miss), skills or
+  employers not in the dictionary, or a change of meaning ("helped with" to "led"). The user
+  must check every line and Accept only what is true.
+- A fair rewording that names a skill by another word ("reconciled" as "reconciliation") is
+  dropped: the checks prefer dropping a good suggestion to showing a wrong one.
+- Live AI runs only in local mode with the user's own key; the hosted demo shows a saved example
+  only. The evaluation figures come from hand-made fixtures; no live run has been measured.
+- If the user types `<<<` or `>>>` into the preview, Send is refused until they are removed.
+- Accepted suggestions go to a copy box on the page and are not saved; they are gone after a new
+  comparison or a page reload.
+
 ## App and hosting
 
-- AI wording suggestions are not built in this version; the Settings switch is shown as Off and
-  disabled.
 - One user, one computer: no accounts, no sharing, no sync between devices.
 - The hosted demo keeps changes for the browser session only and sleeps after 12 hours without
   visitors; the first visit after that takes a while to wake it.
-- The app reads settings (`DEMO_MODE`, `JOBS_DB_PATH`) from the environment; it does not load a
-  `.env` file by itself. Set them in the shell before `streamlit run app.py` (see the README).
+- The app reads settings (`DEMO_MODE`, `JOBS_DB_PATH`) from the environment; it does not load
+  them from a `.env` file (only `ANTHROPIC_API_KEY` is also read from `.env`). Set them in the shell before `streamlit run app.py` (see the README).
 - Editing an application cannot change its status; status changes go through the status box so
   the history stays complete. A wrong status move is explained in the notes, not undone.
 - The CSV import does not import status history (only the applications export has a matching
@@ -80,7 +92,7 @@ What the tool cannot do, known issues, and ideas for later. Measured figures are
 
 ## Next ideas
 
-- Optional AI wording suggestions with redaction, a preview the user must confirm, and checks
-  that every suggestion quotes a real resume line (planned as extras in the requirements).
+- Catch durations written as words ("ten years") in the AI number check, then rerun the
+  evaluation.
 - More negation phrases, measured on a larger labelled set first.
 - A "copy evidence" button on the Match page.
