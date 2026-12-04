@@ -1,0 +1,50 @@
+-- Named queries used by src/jobs/db.py. Each block starts with "-- name: <name>".
+-- Every value comes in through a :name placeholder, never by building SQL text.
+
+-- name: insert_application
+INSERT INTO applications (company, role, location, source, link, job_text, applied_date,
+                          status, follow_up_date, notes)
+VALUES (:company, :role, :location, :source, :link, :job_text, :applied_date,
+        :status, :follow_up_date, :notes);
+
+-- name: update_application
+UPDATE applications
+SET company = :company, role = :role, location = :location, source = :source,
+    link = :link, job_text = :job_text, applied_date = :applied_date, status = :status,
+    follow_up_date = :follow_up_date, notes = :notes
+WHERE id = :id;
+
+-- name: get_application
+SELECT * FROM applications WHERE id = :id;
+
+-- name: list_applications
+-- A filter left as NULL (or an empty search) matches everything. The search is a
+-- case-insensitive "contains" on company or role.
+SELECT id, company, role, location, source, status, applied_date, follow_up_date
+FROM applications
+WHERE (:status IS NULL OR status = :status)
+  AND (:source IS NULL OR source = :source)
+  AND (:search = ''
+       OR instr(lower(company), lower(:search)) > 0
+       OR instr(lower(role), lower(:search)) > 0)
+ORDER BY id DESC;
+
+-- name: count_applications
+SELECT COUNT(*) FROM applications;
+
+-- name: insert_history
+INSERT INTO status_history (application_id, from_status, to_status, changed_at)
+VALUES (:application_id, :from_status, :to_status, :changed_at);
+
+-- name: history_newest_first
+SELECT id, from_status, to_status, changed_at
+FROM status_history
+WHERE application_id = :application_id
+ORDER BY changed_at DESC, id DESC;
+
+-- name: follow_ups_on_or_before
+-- ISO dates sort as text, so a text comparison is a date comparison.
+SELECT id, company, role, status, follow_up_date
+FROM applications
+WHERE follow_up_date IS NOT NULL AND follow_up_date <= :today
+ORDER BY follow_up_date, id;
