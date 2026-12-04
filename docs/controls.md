@@ -96,3 +96,16 @@ hosted copy with no settings never writes a visitor's data to disk.
   files is on `example.com`; this is a guard, and the files are still read before publishing.
 - Local mode keeps real data in the SQLite file at `JOBS_DB_PATH` (default
   `data/private/jobs.db`). `data/private/` and `*.db` are git-ignored.
+
+## Redaction before AI (best effort)
+
+`src/jobs/redact.py` removes emails, phone numbers, address lines, Malaysian IC and
+passport-like numbers, and web links before any text could be sent to the optional AI service,
+replacing each with `[EMAIL]`, `[PHONE]`, `[ADDRESS]`, `[ID]` or `[LINK]`. Rules and the tested
+formats are in `docs/methodology.md`.
+
+**Limit:** personal names and employer names are not detected and stay in the text, as does
+anything in a format the rules do not cover. Redaction is a best effort (requirements
+Assumption 5); the safety net is the mandatory preview, where the user reads, can edit and must
+confirm the exact text before it is sent (AC33). The app's Settings page states this limit
+(AC30).

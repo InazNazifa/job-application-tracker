@@ -11,3 +11,5 @@
   DELETE confirmation.
 - Demo mode (made-up sample of 18 applications, histories and a resume, loaded per session
   in memory with dates moved to today) and local mode (SQLite file at JOBS_DB_PATH).
+- Redaction of emails, phone numbers, addresses, IC and passport-like numbers and links
+  before any AI request, with counts per kind (names and employers are a stated limit).

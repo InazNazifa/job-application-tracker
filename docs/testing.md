@@ -18,7 +18,7 @@ Run 2026-12-05 on branch `issue-6-7-12-csv-demo-redact` (from `main` at `c8bd11d
 Python 3.12.14, pytest 9.2.0, ruff 0.17.6, `anthropic` not installed.
 
 ```
-python -m pytest -q    209 passed in 1.20s
+python -m pytest -q    260 passed in 1.40s
 ruff check .           All checks passed!
 ```
 
@@ -28,6 +28,7 @@ ruff check .           All checks passed!
 | `test_applications.py` | 43 |
 | `test_csv_io.py` | 31 |
 | `test_demo.py` | 24 |
+| `test_redact.py` | 51 |
 | `test_followups.py` | 28 |
 | `test_db.py` | 7 |
 | `test_no_network.py` | 4 |
@@ -54,3 +55,9 @@ ruff check .           All checks passed!
 
 Schema: all five tables and their columns match the plan, `ai_log` has no text column, the
 schema can run twice, an unknown status is refused by the database (`test_db.py`).
+
+Extras:
+
+| AC | What is checked | Tests |
+|---|---|---|
+| AC32 | 3 email forms, 9 phone forms (the 6 from the AC plus `+60123456789`, `012.345.6789`, `07-123 4567`), 2 IC forms, 3 passport-like numbers, 5 link forms (trailing full stop kept outside), 7 address forms (Jalan, Lorong, Lrg, Taman, postcode and city, two street-and-number) each replaced by its placeholder and counted; 11 ordinary texts kept unchanged (2021, "3 years", "RM 5,000", RM500000, year ranges, dates, percentages, ISO 27001, PL-300, `Node.js/React`, `ASP.NET/C#`); a full address line and counts per kind; a placeholder already in the text not counted; the sample resume loses every contact detail and keeps skills, the name and employers (stated limit); empty text; 7 long repetitive inputs (40,000+ characters) each under 2 seconds | `test_redact.py` (all) |

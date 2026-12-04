@@ -12,6 +12,7 @@ flowchart LR
   UI --> M[demo.py<br/>demo or local database]
   M -->|import sample| C
   M -->|replay moves| A
+  R[redact.py<br/>placeholders before AI, issue 14]
   A --> S[status.py<br/>allowed moves]
   F --> A
   A --> D[db.py]
