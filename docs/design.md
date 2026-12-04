@@ -9,6 +9,9 @@ flowchart LR
   UI --> C[csv_io.py<br/>export, import, delete all]
   C -->|clean_form| A
   C --> D
+  UI --> M[demo.py<br/>demo or local database]
+  M -->|import sample| C
+  M -->|replay moves| A
   A --> S[status.py<br/>allowed moves]
   F --> A
   A --> D[db.py]
@@ -42,3 +45,18 @@ flowchart LR
 
 One function feeds the page, the sidebar and the daily script, so the three can never disagree.
 Rules are in `docs/methodology.md`.
+
+## Demo mode and local mode
+
+```mermaid
+flowchart LR
+  E{DEMO_MODE / JOBS_DB_PATH} -->|demo| MEM[(new in-memory SQLite per session)]
+  E -->|local| FILE[(SQLite file at JOBS_DB_PATH)]
+  S[data/sample/ files, dates moved to today] -->|csv_io import, change_status, resume insert| MEM
+```
+
+The demo loads the sample through the same import and status-change functions a user's data
+goes through, so the demo shows real behaviour and a broken sample file fails loudly at load.
+Sample dates are stored as if today were 2026-12-05 and moved by the days since then at load, so
+the demo always has overdue and due-today follow-ups. The other option, storing day offsets,
+would make the sample file unusable as an example import file.

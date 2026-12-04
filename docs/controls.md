@@ -79,3 +79,20 @@ resumes, match_results, ai_log) only if the confirmation is exactly `DELETE`. An
 including `delete`, `DELETE ` with a space, or nothing, deletes nothing and returns the message
 "Nothing was deleted. Type DELETE in capital letters to confirm." The five deletes run as one
 transaction (`BEGIN ... COMMIT` in `sql/queries.sql`), so either every table is emptied or none.
+
+## Demo privacy
+
+Rule in `src/jobs/demo.py`: `DEMO_MODE` = 1/true/yes/on forces demo mode, 0/false/no/off forces
+local mode; when it is empty or another word, demo mode is on unless `JOBS_DB_PATH` is set. So a
+hosted copy with no settings never writes a visitor's data to disk.
+
+- Demo mode opens a new in-memory database for each session and loads only the made-up sample
+  from `data/sample/`. Visitor edits and uploads stay in that session; a new session or a restart
+  starts again from the sample. The sample files are only read, never written (tested: after an
+  add, a status change and delete-all in a demo session, the files' SHA-256 hashes are
+  unchanged and a new session has the full sample again).
+- The sample contains only made-up names. A test checks that every company uses one of the
+  made-up words (Contoh, Sampel, Rekaan, Example) and that every email and link in the sample
+  files is on `example.com`; this is a guard, and the files are still read before publishing.
+- Local mode keeps real data in the SQLite file at `JOBS_DB_PATH` (default
+  `data/private/jobs.db`). `data/private/` and `*.db` are git-ignored.

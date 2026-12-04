@@ -9,3 +9,5 @@
 - CSV export of applications and status history with formula escaping; CSV import with a
   template, per-row reasons, duplicate skipping and file checks; delete all data with typed
   DELETE confirmation.
+- Demo mode (made-up sample of 18 applications, histories and a resume, loaded per session
+  in memory with dates moved to today) and local mode (SQLite file at JOBS_DB_PATH).

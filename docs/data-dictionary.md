@@ -118,3 +118,18 @@ imported rows get new ids. Any other column is ignored and listed in the import 
 
 A leading `'` added by the export is removed again on import, so an exported file imports back
 unchanged.
+
+## Sample data (`data/sample/`)
+
+All made up by hand (one made-up person, 18 made-up applications, made-up job texts and resume);
+source, licence and file list in `data/sample/README.md`. Loaded only in demo mode
+(`src/jobs/demo.py`).
+
+| File | Columns | Loaded by |
+|---|---|---|
+| `applications.csv` | the import columns above | `csv_io.import_applications_csv`, after moving every date |
+| `status_moves.csv` | `application_number` (1 = first data row of `applications.csv`), `to_status`, `changed_at` (ISO date) | `applications.change_status`, one call per row, in file order |
+| `resume_demo.txt` | plain text | inserted into `resumes` as "Demo resume (made up)" |
+
+Dates in the files are written as if today were 2026-12-05; at load every date is moved by
+(today minus 2026-12-05) days, so overdue and due-today follow-ups always exist.
