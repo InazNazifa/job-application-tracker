@@ -43,28 +43,30 @@ Index: `application_id`.
 
 ## resumes
 
-Saved resume texts (filled from issue #3).
+Saved resume texts. Added from the Match page.
 
 | Column | Type | Meaning | Allowed values | Source |
 |---|---|---|---|---|
 | id | INTEGER PK | Row id | auto | database |
-| version_name | TEXT, not null, unique | Name the user gives this version | unique text | resume form |
-| text | TEXT, not null | Extracted or pasted resume text | text | PDF/DOCX extraction or paste |
+| version_name | TEXT, not null, unique | Name the user gives this version | 1-100 characters, outer spaces removed, unique (case-sensitive, so `v1` and `V1` are two names) | resume form |
+| text | TEXT, not null | Extracted or pasted resume text, unchanged | text | PDF/DOCX extraction or paste |
 | created_at | TEXT, not null | When saved (UTC) | `YYYY-MM-DD HH:MM:SS` | database default |
 
 ## match_results
 
-One saved resume-to-posting comparison (filled from issue #5).
+One saved resume-to-posting comparison, written by the Compare button on the Match page. A
+comparison with no required skill writes no row. Evidence lines are not stored; they are
+recomputed from the saved texts when the page is shown.
 
 | Column | Type | Meaning | Allowed values | Source |
 |---|---|---|---|---|
 | id | INTEGER PK | Row id | auto | database |
 | application_id | INTEGER, FK applications, not null | The posting compared | existing id | Match page |
 | resume_id | INTEGER, FK resumes, not null | The resume compared | existing id | Match page |
-| matched | TEXT, not null | Required skills found in the resume | JSON list of skill names | matcher |
-| missing | TEXT, not null | Required skills not found | JSON list of skill names | matcher |
+| matched | TEXT, not null | Required skills found in the resume | JSON list of canonical skill names, in the order the job text asks for them | matcher |
+| missing | TEXT, not null | Required skills not found | JSON list of canonical skill names, same order | matcher |
 | similarity | REAL | Rough text overlap (not a hiring score) | 0 to 1, or `NULL` | TF-IDF cosine |
-| method_version | TEXT, not null | Version of the matching method | text | matcher |
+| method_version | TEXT, not null | Version of the matching method | `skills-dictionary+tfidf-v1` | matcher |
 | created_at | TEXT, not null | When saved (UTC) | `YYYY-MM-DD HH:MM:SS` | database default |
 
 ## ai_log
@@ -133,3 +135,34 @@ source, licence and file list in `data/sample/README.md`. Loaded only in demo mo
 
 Dates in the files are written as if today were 2026-12-05; at load every date is moved by
 (today minus 2026-12-05) days, so overdue and due-today follow-ups always exist.
+
+## Skills dictionary (`config/skills.yaml`)
+
+Input, edited by hand. Top-level key `skills:`, a list of entries:
+
+| Field | Type | Required | Meaning |
+|---|---|---|---|
+| name | text | yes | Canonical skill name shown in the app; unique (case-insensitive) |
+| synonyms | list of text | no | Other spellings that resolve to `name` |
+| case_sensitive | true/false | no, default false | Match only the exact capitals; for names that are also ordinary words. Names of 1-2 characters are always case-sensitive |
+
+## Labelled skill passages (`evals/skills_labelled.yaml`)
+
+Made-up evaluation data for AC18. Keys `dev:` and `holdout:`, each a list of passages:
+
+| Field | Type | Meaning |
+|---|---|---|
+| id | text | d01... for dev, h01... for hold-out |
+| text | text | Made-up resume or job-text passage (may span lines) |
+| skills | list of skill names | Skills the passage claims or asks for, by meaning |
+| negated | list of skill names | Skills mentioned only in negated form (optional) |
+| tags | list | `short-name`, `negation` (optional; used for set counts) |
+
+Source and licence: written for this project, all made up, same licence as the repository.
+
+## Daily follow-up file (`output/followups-YYYY-MM-DD.txt`)
+
+Written by `scripts/followups_daily.py`; git-ignored. Plain UTF-8 text: a title line with the
+date, then an `Overdue (N)` block and a `Due today (N)` block, one line per item:
+`- company | role | follow-up date YYYY-MM-DD | N days overdue` (the days part only when overdue).
+With nothing due, the line `No follow-ups due today`. One file per day; a rerun replaces it.

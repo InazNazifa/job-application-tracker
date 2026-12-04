@@ -61,6 +61,205 @@ sidebar count and the daily script, so they always agree.
 Fixed-date test (AC7): with today 2026-12-05, a follow-up on 2026-12-04 is overdue by 1 day, on
 2026-12-05 is due today, and on 2026-12-06 is not listed.
 
+## Reading resumes (AC10, AC11)
+
+Code: `src/jobs/documents.py`. Checks run on the raw bytes before any parser sees the file, in
+this order: not empty; at most 5 MB (5,242,880 bytes); extension `.pdf` or `.docx` (any case);
+first bytes match the extension (`%PDF-` for PDF, `PK\x03\x04` zip header for DOCX). A `.docx`
+that starts with the OLE header (`D0 CF 11 E0 ...`) is reported as password-protected or old
+`.doc`, because that is how Word saves an encrypted `.docx`. PDF text comes from pdfplumber,
+page by page, joined with new lines. A PDF that pdfminer reports as encrypted gives a password
+message; any other parser error gives "This PDF is damaged and cannot be read." A PDF that opens
+but has no text gives exactly "No text found, this may be a scanned image. Paste the text
+instead." DOCX text comes from python-docx: every paragraph, then every table cell as its own
+line (resumes often use tables). Pasted text is stripped and must be 50 to 100,000 characters.
+All extraction is offline. A resume is saved with a version name (1-100 characters, unique,
+case-sensitive) by `src/jobs/resumes.py`.
+
+## Finding skills (AC12, AC13)
+
+Code: `src/jobs/skills.py`. The dictionary is `config/skills.yaml`: 95 skills, 190 names and
+synonyms, in groups (languages, data tools, databases, cloud, analytics methods, finance and
+purchase-to-pay, pharma/regulated, soft skills). Rules, applied to each sentence of each line:
+
+1. **Whole word.** A name is found only when the character before and after is not a letter,
+   digit or underscore. So R, Go and C are not found inside Rust, Google, Django or Crescent,
+   and SQL is not found inside MySQL.
+2. **C, C++ and C#.** A `+` or `#` straight after a name also blocks the match, so "C++" and
+   "C#" are never read as C. They are their own skills.
+3. **Short names.** Names and synonyms of 1-2 characters (R, Go, C, C#, AI, ML, JS) are
+   case-sensitive, so "go ahead" is not Go. A `-` or `&` straight after a short name also blocks
+   it, so "C-suite", "Go-live" and "R&D" are not skills. (This rule was added while tuning on
+   the dev split; see below.)
+4. **Case.** Everything else is case-insensitive, except skills marked `case_sensitive: true`
+   in the YAML because they are also ordinary words: Excel ("I excel at") and Spark ("sparked
+   interest").
+5. **Synonyms** resolve to the canonical name ("PowerBI", "Power-BI" -> Power BI). Any run of
+   spaces matches a space in a name.
+6. **Overlaps.** Where two names overlap, the longest wins: "SQL Server" is found, not also
+   SQL; "SAP Ariba" is Ariba, not also SAP.
+7. **Source line.** Each skill keeps the first line it was found on, as evidence. A line longer
+   than 300 characters is replaced by the sentence containing the skill.
+
+A malformed, empty or missing YAML file raises `SkillsFileError` with a message naming the file;
+the Match page shows it instead of crashing.
+
+## Negation (AC14)
+
+The same rules apply to resume text and job text. A skill is negated when it comes straight
+after one of these phrases in the same sentence (an optional "any" is allowed after the phrase,
+as in "without any VBA"):
+
+| Pattern | Example |
+|---|---|
+| no experience in X / no experience with X | "No experience in Tableau" |
+| no X experience | "No SQL experience needed" |
+| without X | "Built it without any VBA" |
+| not familiar with X | "Not familiar with Azure or AWS" |
+| never used X | "Never used SPSS" |
+| no knowledge of X | "No knowledge of SAS is required" |
+
+"no experience with X" is a small widening of the AC14 list ("in" only); it is the common
+phrasing and is listed here so it is not hidden. If X is a list of skills joined only by commas,
+slashes, brackets, "and", "or" or "nor", every skill in the list is negated ("Never used SPSS,
+SAS or R"). Any other word between the phrase and the skill breaks the link, so "No experience
+in Tableau, but I use Power BI" negates Tableau only. In the resume a negated skill is not
+matched and is shown as "mentioned but negated" with its line, unless the same skill is used
+positively on another line, in which case it counts as found. In the job text a negated skill
+is not counted as required. Phrasings outside this list are listed in `docs/limitations.md`.
+
+## Measuring detection quality (AC18)
+
+`evals/skills_labelled.yaml` holds 48 made-up passages (resume lines and job-text lines): 26 dev
+and 22 hold-out, 92 distinct skills, 16 short-name cases, 11 negation cases. Labels are by
+meaning (what a reader would say the passage claims or asks for), not by what the dictionary
+happens to spell. Both splits were written before the matcher existed. The dictionary and rules
+were tuned on dev only; hold-out was run once after tuning and not changed after. Run
+`python scripts/evaluate_skills.py`.
+
+Precision = skills found that are labelled / all skills found. Recall = labelled skills found /
+all labelled skills. A negated skill that is reported as found counts as a false positive.
+"Negation" counts passages where the reported negated set equals the labelled one.
+
+Targets (set before measuring): precision at least 95%, recall at least 90%.
+
+| Split | Passages | TP | FP | FN | Precision | Recall | Negation cases | Target |
+|---|---|---|---|---|---|---|---|---|
+| dev | 26 | 61 | 0 | 0 | 100.0% | 100.0% | 6 of 6 | met |
+| hold-out | 22 | 62 | 3 | 1 | 95.4% | 98.4% | 3 of 5 | met |
+
+The dev figure is optimistic because it was tuned on; the hold-out figure is the honest
+estimate. Hold-out precision is only just over the target (one more false positive would miss
+it), and the set is small, so the figure is a rough guide.
+
+Tuning on dev, first run: precision 95.3%, recall 100%, three false positives (d05 "R&D" as R,
+d20 "C-suite" as C, d27 "Go-live" as Go). Fixed by rule 3 (`-` or `&` after a short name blocks
+the match). Second run: 100% / 100%.
+
+Every hold-out miss (none were fixed, by design):
+
+| Passage | Miss | Text | Why |
+|---|---|---|---|
+| h03 | false positive Go | "Go to our careers page and apply." | Capitalised "Go" at the start of a sentence is read as the language (known limit) |
+| h07 | false positive C# | "Candidates without a C# background are welcome" | The word "a" between "without" and the skill breaks the negation link |
+| h16 | false positive AWS | "No prior AWS experience is needed." | The word "prior" between "no" and the skill breaks the "no X experience" pattern |
+| h18 | missed Accounts payable | "... cutting AP backlog by 30%" | "AP" is not a synonym of Accounts payable (left out on purpose: "AP" also means other things) |
+
+Negation result on hold-out: 3 of 5 negation passages handled (h06, h08, h13); h07 and h16
+failed for the reasons above. The requirements success measure "negation cases handled (listed
+patterns) 6 of 6" is met on the exact listed patterns (dev 6 of 6 and the 11 unit-test cases);
+h07 and h16 use wordings outside the list.
+
+## Match report (AC15, AC17)
+
+Code: `src/jobs/matching.py`.
+
+1. `detect_skills` runs once on the job text and once on the resume.
+2. **Required skills** are the skills found in the job text and not negated there ("No SAS
+   experience needed" does not make SAS required).
+3. A required skill is **matched** when the resume has it (not negated); the report gives the
+   resume line and the job line. Otherwise it is **missing**, with the job line that asked for
+   it. Both lists keep the order in which the job text asks for the skills.
+4. Skills the resume mentions only in negated form are listed separately as "mentioned but
+   negated" with the resume line. All of them are listed, whether or not this job asks for them;
+   if the job does ask for one, it is also in missing.
+5. Edge cases: a job text with no dictionary skill gives "No skills from the dictionary were
+   found in this job text", no overlap figure, and no saved result (there is no result to save).
+   A resume with no dictionary skill gives every required skill as missing plus the note "No
+   skills from the dictionary were found in this resume, so every required skill is shown as
+   missing." An empty job text asks the user to add it; no saved resume asks the user to add one.
+6. Each result is saved to `match_results` with the matched and missing skill names (JSON
+   lists), the similarity (0-1) and `METHOD_VERSION` = `skills-dictionary+tfidf-v1`. Change the
+   version whenever the skill rules, the dictionary format or the overlap method change, so old
+   results can be told apart.
+
+The Match page shows the matched, missing and negated tables first and the overlap figure last.
+
+## Rough text overlap (AC16)
+
+Code: `src/jobs/similarity.py`. scikit-learn `TfidfVectorizer(stop_words="english")` is fitted on
+just the two texts (resume and job text), and the figure is the cosine similarity of their two
+vectors, shown as a whole percentage: "Rough text overlap: NN%". Because the vectorizer sees only
+two texts, a word in both gets a lower weight than a word in one. Common English words are
+dropped so "the" and "and" do not inflate it. Texts with no words left give 0. The value is
+clamped to 0-1 (rounding can give 1.0000000002 for identical texts). It only says whether the
+two texts use the same words: it ignores meaning, synonyms and order, and a resume can score high
+by repeating the posting. It is always shown after the skill evidence, with the caption "This is
+not a hiring score and says nothing about your chances." It is never on the dashboard, never
+colour-coded, and never in exports as a score.
+
+Measured (2026-12-05): identical texts 100%; the test job text against an unrelated cooking
+sentence 0%; the test job text against the test resume 29%; demo application 1 against the demo
+resume 33%.
+
+## Dashboard definitions (AC19-AC23), as implemented
+
+Code: `src/jobs/reports.py`. From requirements US6 and Assumption 8, with these readings made
+precise:
+
+- **Applied** (rate denominator): the application's history reaches Applied or a status that
+  can only come after applying (Screening, Interview, Offer, Rejected, No reply). Saved is
+  excluded; Saved -> Withdrawn never applied and is excluded.
+- **Funnel, ever reached, later stages count:** a stage counts as reached when the history holds
+  that stage or a later one (Screening: Screening, Interview or Offer; Interview: Interview or
+  Offer; Offer: Offer). So Applied -> Interview also counts as reaching Screening, and the funnel
+  never gets wider further down. **Ended** counts use the current status (Rejected, Withdrawn,
+  No reply); No reply can still change after a late reply.
+- **Response:** the application ever reached Screening, Interview, Offer or Rejected. Withdrawn
+  and No reply are not responses. This is the requirements' "move from Applied to Screening,
+  Interview, Offer or Rejected", widened so that a late reply (No reply -> Screening) counts, and
+  an application entered straight at Interview counts.
+- **Interview rate:** the application ever reached Interview or Offer (an offer comes after, or
+  instead of, an interview).
+- **Days to reply, real moves only:** the date of the first response minus applied_date, using
+  only history rows with a `from_status` (real moves). The first history row is written on the
+  day the application is entered, so if it was entered straight at Interview that date is not a
+  reply date and is skipped. Applications with no applied date are left out. The dashboard shows
+  the median over all applied applications with a reply, or "not enough data" if none.
+- **Applications per week:** by applied_date (any status with an applied date), weeks starting
+  Monday, from the first to the last week with an application; weeks with none are 0.
+- **By source / by month:** blank source is "Unknown"; month is the applied_date month
+  (YYYY-MM), "Unknown" if blank. Groups with no applied application have no row.
+- **Percentages:** a whole-number percentage is given only for a group of 10 or more applied
+  applications (total, each source, each month). Smaller groups show counts only ("2 of 5") with
+  the note "Too few applications for a percentage".
+- **Empty register:** the page shows "No applications yet" and no chart. The figures behind it
+  are still all present (zeros, empty tables, "0 of 0", "not enough data"), so nothing errors.
+
+On the demo sample (18 applications) the funnel equals a recount made straight from the files in
+`data/sample/` (`tests/test_reports.py`): ended as Rejected 5, Withdrawn 1, No reply 2. The
+Dashboard page draws the funnel and applications per week as one-colour bar charts with the value
+on every bar, and the rates as tables, each rate written as counts ("2 of 5") with the
+percentage only where the group is big enough.
+
+## Daily follow-up file (AC42, AC43)
+
+`scripts/followups_daily.py` calls `followups.due_followups(conn, today)`, the function behind the
+Follow-ups page, and writes `output/followups-YYYY-MM-DD.txt`: an "Overdue (N)" and a "Due today
+(N)" block, one line per item (company, role, follow-up date, days overdue), or "No follow-ups due
+today". The file is written whole each run, so a second run on the same day replaces it. A missing
+or unreadable database gives a message on stderr and exit code 1, and no file is written.
+
 ## Redaction (before any AI request)
 
 `redact.redact(text)` returns the redacted text and how many of each kind were replaced (shown in

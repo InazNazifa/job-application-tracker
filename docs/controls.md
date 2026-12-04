@@ -24,10 +24,31 @@ transaction, so a failure leaves neither.
 The database repeats the status and source lists as `CHECK` constraints, as a second line of
 defence.
 
+## Resume file and pasted-text checks
+
+All in `src/jobs/documents.py`; every problem raises `DocumentError` with a plain message, the
+Match page shows it and nothing is saved. Checks on the raw bytes run before any parser sees the
+file.
+
+| Check | Message (example) |
+|---|---|
+| Empty file | "The file is empty." |
+| Over 5 MB (also refused by Streamlit's `maxUploadSize = 5` in `.streamlit/config.toml`) | "The file is larger than 5 MB. Upload a smaller file." |
+| Extension other than `.pdf` / `.docx` | "Only .pdf and .docx files can be read." |
+| Content does not match the extension (for example an `.exe` renamed `.pdf`) | "The file content does not match its .pdf extension. It may be a different type of file that was renamed." |
+| Password-protected PDF, or `.docx` saved as an OLE container (password or old `.doc`) | "This PDF is password-protected. Remove the password or paste the text instead." |
+| Damaged PDF or DOCX | "This PDF is damaged and cannot be read." |
+| PDF with no text layer (scanned) | "No text found, this may be a scanned image. Paste the text instead." |
+| Pasted text empty, under 50 or over 100,000 characters | "The pasted text is too short (under 50 characters). Paste the whole resume." |
+| Version name empty, over 100 characters or already used | "A resume named 'v1' already exists. Choose another version name." |
+
 ## Stored text and SQL
 
 Text such as `<script>alert(1)</script>` or `x'); DROP TABLE applications;--` is stored exactly
-as typed (tested). SQL is parameterised throughout: every query is in `sql/queries.sql` and every
+as typed (tested). On screen, stored text (company, role, notes, job text, resume and job
+lines) is shown only in tables, form fields and `st.text`, never in markdown or HTML, so it is
+displayed exactly as typed and never run (`app.py`; tested through the Add form in
+`tests/test_app.py`). Messages that the app shows with formatting are fixed text, not user text. SQL is parameterised throughout: every query is in `sql/queries.sql` and every
 value goes in through a `:name` placeholder, never by building SQL text (code review of
 `src/jobs/db.py`). Search uses `instr`, not `LIKE`, so `%` and `_` are plain characters.
 
@@ -109,3 +130,25 @@ anything in a format the rules do not cover. Redaction is a best effort (require
 Assumption 5); the safety net is the mandatory preview, where the user reads, can edit and must
 confirm the exact text before it is sent (AC33). The app's Settings page states this limit
 (AC30).
+
+## Screens (app.py)
+
+- Every action that can fail shows the logic's plain message (`InputError`, `DocumentError`,
+  `SkillsFileError`) with `st.error` or `st.warning`; a refused input saves nothing. A broken
+  `config/skills.yaml` gives a message on the Match page, not a crash.
+- The status box offers only the allowed next statuses; the logic checks the move again.
+- Uploads (resume, CSV) are limited to 5 MB by `.streamlit/config.toml` and checked again by the
+  readers. In demo mode the upload sections show "Use sample files only. This demo shares a
+  public server."
+- "Delete all my data" runs only when the typed word is exactly `DELETE`; anything else shows
+  "Nothing was deleted..." and changes nothing.
+- The AI switch on Settings is shown as Off and disabled: AI suggestions are not built in this
+  version, so nothing can be sent anywhere.
+- `.streamlit/config.toml` turns off Streamlit's usage statistics.
+
+## Daily follow-up script
+
+`scripts/followups_daily.py` reads the database and writes one text file in `output/`
+(git-ignored, as it holds company and role names). It checks that the database file exists before
+opening it, so a wrong path never creates a new empty database; a missing or unreadable database
+gives a message and exit code 1. No email and no network.

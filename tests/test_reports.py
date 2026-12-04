@@ -1,12 +1,14 @@
 """AC19-AC23: dashboard figures. Expected values are counted by hand from the scenario
 or recounted with plain SQL, never with the code under test."""
 
+import csv
 from datetime import date
 
 import pandas as pd
 import pytest
 
 from jobs import applications as apps
+from jobs import demo
 from jobs.reports import NOT_ENOUGH_DATA, TOO_FEW_NOTE, build_dashboard
 
 
@@ -232,3 +234,35 @@ def test_all_applications_in_one_source(conn):
     dashboard = build_dashboard(conn)
     assert rates(dashboard.by_source) == {"Referral": ("3 of 3", "3 of 3")}
     assert dashboard.median_days_text == "7"  # 8, 7 and 6 days
+
+
+# ---------- recount on the real sample (AC19) ----------
+
+def read_csv(path) -> list[dict]:
+    with path.open(encoding="utf-8", newline="") as file:
+        return list(csv.DictReader(file))
+
+
+def test_demo_funnel_equals_a_recount_of_the_sample_files():
+    """Counted straight from the files in data/sample/, not from the database or reports.py."""
+    paths = [[row["status"]] for row in read_csv(demo.APPLICATIONS_FILE)]
+    for move in read_csv(demo.MOVES_FILE):
+        paths[int(move["application_number"]) - 1].append(move["to_status"])
+
+    def ever_reached(*statuses):
+        return sum(1 for path in paths if set(path) & set(statuses))
+
+    expected = {
+        "Applied": ever_reached("Applied", "Screening", "Interview", "Offer", "Rejected",
+                                "No reply"),
+        "Screening": ever_reached("Screening", "Interview", "Offer"),
+        "Interview": ever_reached("Interview", "Offer"),
+        "Offer": ever_reached("Offer"),
+        "Rejected": sum(1 for path in paths if path[-1] == "Rejected"),
+        "Withdrawn": sum(1 for path in paths if path[-1] == "Withdrawn"),
+        "No reply": sum(1 for path in paths if path[-1] == "No reply"),
+    }
+    conn, _ = demo.open_database({"DEMO_MODE": "1"}, date(2026, 12, 5))
+    assert build_dashboard(conn).funnel == expected
+    # The end counts stated in data/sample/README.md.
+    assert (expected["Rejected"], expected["Withdrawn"], expected["No reply"]) == (5, 1, 2)
