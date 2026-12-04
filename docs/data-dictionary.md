@@ -1,0 +1,83 @@
+# Data dictionary
+
+Database: SQLite, created by `sql/schema.sql` (run by `jobs.db.connect`). All five tables of the
+plan's data model exist from the first version, so later features never need a migration.
+Queries live in `sql/queries.sql`.
+
+Conventions: dates are ISO text `YYYY-MM-DD`; an empty date is `NULL`. Text is stored exactly as
+typed, apart from spaces at the start and end being removed.
+
+## applications
+
+One row per job application.
+
+| Column | Type | Meaning | Allowed values | Source |
+|---|---|---|---|---|
+| id | INTEGER PK | Row id | auto | database |
+| company | TEXT, not null | Employer | 1-200 characters, required | Add/Edit form |
+| role | TEXT, not null | Job title | 1-200 characters, required | Add/Edit form |
+| location | TEXT, not null | Where the job is | 0-200 characters (default empty) | Add/Edit form |
+| source | TEXT, not null | Where the job was found | empty, `LinkedIn`, `Company site`, `Referral`, `Job board`, `Agency`, `Other` (CHECK) | Add/Edit form |
+| link | TEXT, not null | Job posting address | empty, or starts with `http://` / `https://`; up to 2,000 characters | Add/Edit form |
+| job_text | TEXT, not null | Job description text | 0-20,000 characters | Add/Edit form (pasted) |
+| applied_date | TEXT | Date the application was sent | ISO date, not more than 1 day after today; `NULL` until applied | form (`YYYY-MM-DD` or `DD/MM/YYYY`), or set to today on the move to Applied |
+| status | TEXT, not null | Current stage | `Saved`, `Applied`, `Screening`, `Interview`, `Offer`, `Rejected`, `Withdrawn`, `No reply` (CHECK) | starting status on Add; then only `applications.change_status` |
+| follow_up_date | TEXT | When to chase this application | ISO date on or after applied_date, or `NULL` | form; applied_date + 7 days on the move to Applied; cleared by Offer, Rejected, Withdrawn and by "mark done"; today + 1-30 days by "postpone" |
+| notes | TEXT, not null | Free notes | 0-20,000 characters | form; "Followed up on YYYY-MM-DD" lines added by "mark done" |
+
+Index: `follow_up_date` (Follow-ups list).
+
+## status_history
+
+One row per status change. Never edited; emptied only by "delete all".
+
+| Column | Type | Meaning | Allowed values | Source |
+|---|---|---|---|---|
+| id | INTEGER PK | Row id; orders changes made on the same day | auto | database |
+| application_id | INTEGER, FK applications, not null | Which application | existing id (deleted with it) | `applications.py` |
+| from_status | TEXT | Status before the change | a status, or `NULL` for the first row (the application was created) | `applications.py` |
+| to_status | TEXT, not null | Status after the change | a status | `applications.py` |
+| changed_at | TEXT, not null | Date of the change | ISO date | the "today" passed to the add or change |
+
+Index: `application_id`.
+
+## resumes
+
+Saved resume texts (filled from issue #3).
+
+| Column | Type | Meaning | Allowed values | Source |
+|---|---|---|---|---|
+| id | INTEGER PK | Row id | auto | database |
+| version_name | TEXT, not null, unique | Name the user gives this version | unique text | resume form |
+| text | TEXT, not null | Extracted or pasted resume text | text | PDF/DOCX extraction or paste |
+| created_at | TEXT, not null | When saved (UTC) | `YYYY-MM-DD HH:MM:SS` | database default |
+
+## match_results
+
+One saved resume-to-posting comparison (filled from issue #5).
+
+| Column | Type | Meaning | Allowed values | Source |
+|---|---|---|---|---|
+| id | INTEGER PK | Row id | auto | database |
+| application_id | INTEGER, FK applications, not null | The posting compared | existing id | Match page |
+| resume_id | INTEGER, FK resumes, not null | The resume compared | existing id | Match page |
+| matched | TEXT, not null | Required skills found in the resume | JSON list of skill names | matcher |
+| missing | TEXT, not null | Required skills not found | JSON list of skill names | matcher |
+| similarity | REAL | Rough text overlap (not a hiring score) | 0 to 1, or `NULL` | TF-IDF cosine |
+| method_version | TEXT, not null | Version of the matching method | text | matcher |
+| created_at | TEXT, not null | When saved (UTC) | `YYYY-MM-DD HH:MM:SS` | database default |
+
+## ai_log
+
+One row per AI call (optional feature). Counts only: there is deliberately no column that could
+hold resume, job or suggestion text.
+
+| Column | Type | Meaning | Allowed values | Source |
+|---|---|---|---|---|
+| id | INTEGER PK | Row id | auto | database |
+| created_at | TEXT, not null | When the call was made (UTC) | `YYYY-MM-DD HH:MM:SS` | database default |
+| prompt_version | TEXT, not null | Prompt file version used | short version label | AI module |
+| model | TEXT, not null | Model name | model identifier | AI module |
+| input_chars | INTEGER, not null | Characters sent | 0 or more | AI module |
+| accepted_count | INTEGER, not null | Suggestions the user accepted | 0 or more | Match page |
+| rejected_count | INTEGER, not null | Suggestions rejected or dropped | 0 or more | Match page |
