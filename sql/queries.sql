@@ -49,8 +49,33 @@ FROM applications
 WHERE follow_up_date IS NOT NULL AND follow_up_date <= :today
 ORDER BY follow_up_date, id;
 
+-- name: export_applications
+SELECT id, company, role, location, source, link, job_text, applied_date, status,
+       follow_up_date, notes
+FROM applications
+ORDER BY id;
+
+-- name: export_history
+SELECT id, application_id, from_status, to_status, changed_at
+FROM status_history
+ORDER BY id;
+
+-- name: application_keys
+-- Company, role and applied date of every application, for the import duplicate check.
+SELECT company, role, applied_date FROM applications;
+
 -- name: insert_resume
 INSERT INTO resumes (version_name, text) VALUES (:version_name, :text);
+
+-- name: delete_all
+-- Run as one script: every table is emptied, or none is (BEGIN ... COMMIT).
+BEGIN;
+DELETE FROM match_results;
+DELETE FROM ai_log;
+DELETE FROM status_history;
+DELETE FROM resumes;
+DELETE FROM applications;
+COMMIT;
 
 -- name: get_resume
 SELECT id, version_name, text, created_at FROM resumes WHERE id = :id;
