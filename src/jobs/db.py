@@ -106,6 +106,7 @@ def application_keys(conn: sqlite3.Connection) -> list[dict]:
 
 
 def insert_resume(conn: sqlite3.Connection, version_name: str, text: str) -> int:
+    """Insert one resume; return its id. A duplicate version name raises IntegrityError."""
     cursor = conn.execute(QUERIES["insert_resume"], {"version_name": version_name, "text": text})
     return cursor.lastrowid
 
@@ -113,3 +114,27 @@ def insert_resume(conn: sqlite3.Connection, version_name: str, text: str) -> int
 def delete_all(conn: sqlite3.Connection) -> None:
     """Empty every table in one transaction (the BEGIN ... COMMIT is in the SQL)."""
     conn.executescript(QUERIES["delete_all"])
+
+
+def get_resume(conn: sqlite3.Connection, resume_id: int) -> dict | None:
+    row = conn.execute(QUERIES["get_resume"], {"id": resume_id}).fetchone()
+    return dict(row) if row else None
+
+
+def list_resumes(conn: sqlite3.Connection) -> list[dict]:
+    """Saved resumes without their text, newest first."""
+    return [dict(row) for row in conn.execute(QUERIES["list_resumes"])]
+
+
+def insert_match_result(conn: sqlite3.Connection, values: dict) -> int:
+    cursor = conn.execute(QUERIES["insert_match_result"], values)
+    return cursor.lastrowid
+
+
+def applications_for_report(conn: sqlite3.Connection) -> list[dict]:
+    return [dict(row) for row in conn.execute(QUERIES["applications_for_report"])]
+
+
+def all_history(conn: sqlite3.Connection) -> list[dict]:
+    """Every status change, grouped by application, oldest first."""
+    return [dict(row) for row in conn.execute(QUERIES["all_history"])]

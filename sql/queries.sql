@@ -76,3 +76,22 @@ DELETE FROM status_history;
 DELETE FROM resumes;
 DELETE FROM applications;
 COMMIT;
+
+-- name: get_resume
+SELECT id, version_name, text, created_at FROM resumes WHERE id = :id;
+
+-- name: list_resumes
+SELECT id, version_name, created_at FROM resumes ORDER BY id DESC;
+
+-- name: insert_match_result
+INSERT INTO match_results (application_id, resume_id, matched, missing, similarity,
+                           method_version)
+VALUES (:application_id, :resume_id, :matched, :missing, :similarity, :method_version);
+
+-- name: applications_for_report
+SELECT id, source, status, applied_date FROM applications ORDER BY id;
+
+-- name: all_history
+SELECT application_id, from_status, to_status, changed_at
+FROM status_history
+ORDER BY application_id, changed_at, id;

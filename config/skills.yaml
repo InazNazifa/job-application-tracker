@@ -1,0 +1,172 @@
+# Skill dictionary used to find skills in resume and job text.
+#
+# Each entry has:
+#   name:     the canonical name shown in the app
+#   synonyms: other spellings that mean the same skill (optional)
+#   case_sensitive: true  (optional) match only the exact capitals given. Use it
+#                 for names that are also ordinary words, such as "Excel" (to
+#                 excel at) or "Spark" (to spark interest).
+# Names and synonyms of 1-2 characters (R, Go, C, C#, AI, ML) are always
+# matched case-sensitively, whatever this setting says.
+# Matching is whole-word: "R" is not found inside "Rust", "C" not inside "C++".
+# Adding a skill needs only a new entry here, no code change.
+
+skills:
+  # Programming and query languages
+  - name: Python
+  - name: R
+    synonyms: [R programming, R language, RStudio]
+  - name: SQL
+    synonyms: [T-SQL, PL/SQL]
+  - name: Go
+    synonyms: [Golang]
+  - name: C
+  - name: C++
+    synonyms: [CPP]
+  - name: C#
+    synonyms: [C sharp, C-sharp]
+  - name: Java
+  - name: JavaScript
+    synonyms: [JS]
+  - name: TypeScript
+  - name: Scala
+  - name: SAS
+  - name: MATLAB
+  - name: VBA
+  - name: DAX
+  - name: Bash
+    synonyms: [shell scripting]
+
+  # Data and analytics tools
+  - name: Power BI
+    synonyms: [PowerBI, Power-BI, Microsoft Power BI]
+  - name: Excel
+    synonyms: [Microsoft Excel, MS Excel]
+    case_sensitive: true
+  - name: Tableau
+  - name: Qlik
+    synonyms: [QlikView, Qlik Sense]
+  - name: Looker
+  - name: Alteryx
+  - name: SPSS
+  - name: Power Query
+  - name: Power Automate
+  - name: pandas
+  - name: NumPy
+  - name: scikit-learn
+    synonyms: [sklearn, scikit learn, scikit]
+  - name: TensorFlow
+  - name: PyTorch
+  - name: Spark
+    synonyms: [Apache Spark, PySpark]
+    case_sensitive: true
+  - name: Jupyter
+    synonyms: [Jupyter Notebook, Jupyter notebooks]
+  - name: Git
+    synonyms: [GitHub, GitLab]
+  - name: Airflow
+    synonyms: [Apache Airflow]
+  - name: dbt
+  - name: Docker
+  - name: Streamlit
+  - name: Matplotlib
+  - name: Plotly
+
+  # Databases and data platforms
+  - name: PostgreSQL
+    synonyms: [Postgres]
+  - name: MySQL
+  - name: SQL Server
+    synonyms: [MS SQL, MSSQL, Microsoft SQL Server]
+  - name: SQLite
+  - name: MongoDB
+  - name: Snowflake
+  - name: Databricks
+
+  # Cloud
+  - name: AWS
+    synonyms: [Amazon Web Services]
+  - name: Azure
+    synonyms: [Microsoft Azure]
+  - name: Google Cloud
+    synonyms: [GCP, Google Cloud Platform]
+  - name: BigQuery
+
+  # Analytics methods
+  - name: Machine learning
+    synonyms: [ML]
+  - name: Artificial intelligence
+    synonyms: [AI]
+  - name: Deep learning
+  - name: Natural language processing
+    synonyms: [NLP]
+  - name: Statistics
+    synonyms: [statistical analysis, statistical modelling, statistical modeling]
+  - name: Regression analysis
+    synonyms: [linear regression, logistic regression, regression models, regression modelling]
+  - name: Hypothesis testing
+  - name: A/B testing
+    synonyms: [A/B tests, AB testing, split testing]
+  - name: Forecasting
+  - name: Time series analysis
+    synonyms: [time series, time-series]
+  - name: Data visualisation
+    synonyms: [data visualization, data viz]
+  - name: Data modelling
+    synonyms: [data modeling, dimensional modelling, dimensional modeling, star schema]
+  - name: ETL
+    synonyms: [ELT, data pipelines, data pipeline]
+  - name: Data cleaning
+    synonyms: [data cleansing, data wrangling]
+  - name: Data governance
+  - name: Data quality
+
+  # Finance and purchase-to-pay
+  - name: Purchase-to-pay
+    synonyms: [P2P, purchase to pay, procure-to-pay, procure to pay]
+  - name: Accounts payable
+  - name: Accounts receivable
+  - name: Invoice matching
+    synonyms: [three-way match, three-way matching, 3-way match, 3-way matching, invoice match]
+  - name: SAP
+    synonyms: [SAP S/4HANA, S/4HANA, SAP ERP]
+  - name: Ariba
+    synonyms: [SAP Ariba]
+  - name: Coupa
+  - name: Procurement
+  - name: Vendor management
+    synonyms: [supplier management, vendor master data, supplier master data]
+  - name: General ledger
+  - name: Month-end close
+    synonyms: [month end close, month-end closing, period-end close]
+  - name: Reconciliation
+    synonyms: [reconciliations, account reconciliation, bank reconciliation]
+  - name: Financial reporting
+  - name: Budgeting
+  - name: IFRS
+  - name: Internal controls
+  - name: SOX
+    synonyms: [Sarbanes-Oxley]
+
+  # Pharma and regulated work
+  - name: GxP
+  - name: Clinical trials
+    synonyms: [clinical trial]
+
+  # Ways of working and soft skills
+  - name: Communication
+    synonyms: [communication skills, communicating]
+  - name: Stakeholder management
+    synonyms: [stakeholder engagement]
+  - name: Teamwork
+    synonyms: [team player, collaboration]
+  - name: Problem solving
+    synonyms: [problem-solving]
+  - name: Leadership
+  - name: Presentation skills
+    synonyms: [presenting, presentations]
+  - name: Project management
+  - name: Attention to detail
+  - name: Time management
+  - name: Agile
+    synonyms: [Scrum]

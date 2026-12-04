@@ -1,0 +1,204 @@
+# Labelled passages for measuring skill detection (AC18).
+#
+# Every passage is made up for this project. No real person, company or job
+# posting is quoted. Some are resume lines, some are job-text lines.
+#
+# Labels:
+#   skills:  canonical names (from config/skills.yaml) of every skill the passage
+#            claims (resume) or asks for (job text), judged by meaning, not by
+#            whether the dictionary has that exact spelling.
+#   negated: skills mentioned only in a negated way ("no experience in X").
+#            They must not be counted as found.
+#   tags:    short-name = tests a 1-2 letter name (R, Go, C, C#, AI) or a trap
+#            for one; negation = has a negated skill.
+#
+# Split: "dev" is used to tune the dictionary and rules. "holdout" was written
+# at the same time as dev, before the matcher existed, and is only measured,
+# never tuned on. A miss in holdout stays a miss.
+
+dev:
+  - id: d01
+    text: "Analysed sales data in Python and SQL, and built weekly Power BI dashboards for regional managers."
+    skills: [Python, SQL, Power BI]
+  - id: d02
+    text: "Skills: R, Python, Tableau, Excel"
+    skills: [R, Python, Tableau, Excel]
+    tags: [short-name]
+  - id: d03
+    text: "Migrated a legacy service from Rust to Django and integrated the Google Maps API."
+    skills: []
+    tags: [short-name]
+  - id: d04
+    text: "We are looking for an engineer with Go and C++ experience; C# is a plus."
+    skills: [Go, C++, C#]
+    tags: [short-name]
+  - id: d05
+    text: "Please go ahead and send your CV. Our Crescent office handles R&D for the region."
+    skills: []
+    tags: [short-name]
+  - id: d06
+    text: "Wrote firmware in C and test scripts in Bash."
+    skills: [C, Bash]
+    tags: [short-name]
+  - id: d07
+    text: "No experience in Tableau, but I have used Power BI daily for two years."
+    skills: [Power BI]
+    negated: [Tableau]
+    tags: [negation]
+  - id: d08
+    text: "No SQL experience needed. Strong Excel skills are essential."
+    skills: [Excel]
+    negated: [SQL]
+    tags: [negation]
+  - id: d09
+    text: "I am not familiar with Azure or AWS, and I mostly work on premises with SQL Server."
+    skills: [SQL Server]
+    negated: [Azure, AWS]
+    tags: [negation]
+  - id: d10
+    text: "Ran the purchase-to-pay process end to end in SAP, including three-way matching of invoices and vendor master data checks."
+    skills: [Purchase-to-pay, SAP, Invoice matching, Vendor management]
+  - id: d11
+    text: "The analyst supports accounts payable, month-end close and bank reconciliations, and reports to the financial controller."
+    skills: [Accounts payable, Month-end close, Reconciliation]
+  - id: d12
+    text: "Built PowerBI reports and a Power-BI data model with DAX measures on a star schema."
+    skills: [Power BI, DAX, Data modelling]
+  - id: d13
+    text: "Trained ML models with scikit-learn and pandas for demand forecasting."
+    skills: [Machine learning, scikit-learn, pandas, Forecasting]
+    tags: [short-name]
+  - id: d14
+    text: "Strong communication and stakeholder management skills, with attention to detail and a problem-solving mindset."
+    skills: [Communication, Stakeholder management, Attention to detail, Problem solving]
+  - id: d15
+    text: "I excel at learning new tools quickly and enjoy teamwork."
+    skills: [Teamwork]
+  - id: d16
+    text: "Never used Docker or Kubernetes; deployments were handled by another team."
+    skills: []
+    negated: [Docker]
+    tags: [negation]
+  - id: d17
+    text: "Built the report without any VBA, using Power Query instead."
+    skills: [Power Query]
+    negated: [VBA]
+    tags: [negation]
+  - id: d18
+    text: "Experience with AWS, Azure or Google Cloud (GCP) and with Airflow and dbt pipelines."
+    skills: [AWS, Azure, Google Cloud, Airflow, dbt]
+  - id: d19
+    text: "Exposure to AI and NLP tools, such as large language models, is desirable."
+    skills: [Artificial intelligence, Natural language processing]
+    tags: [short-name]
+  - id: d20
+    text: "Reported findings to the C-suite every quarter."
+    skills: []
+    tags: [short-name]
+  - id: d22
+    text: "You will build ETL jobs in Databricks with PySpark and store results in Snowflake."
+    skills: [ETL, Databricks, Spark, Snowflake]
+  - id: d23
+    text: "Applied hypothesis testing, linear regression and A/B testing to marketing data."
+    skills: [Hypothesis testing, Regression analysis, A/B testing]
+  - id: d24
+    text: "No knowledge of SAS is required; we use R and Python."
+    skills: [R, Python]
+    negated: [SAS]
+    tags: [negation, short-name]
+  - id: d25
+    text: "Help improve data quality and data governance across GxP systems used in clinical trials."
+    skills: [Data quality, Data governance, GxP, Clinical trials]
+  - id: d26
+    text: |
+      Alex Example, Data Analyst
+      Tools: Excel, Power BI, SQL, Git
+      Certified in Agile and Scrum practices.
+    skills: [Excel, Power BI, SQL, Git, Agile]
+  - id: d27
+    text: "Go-live support for the new SAP S/4HANA system in March."
+    skills: [SAP]
+    tags: [short-name]
+
+holdout:
+  - id: h01
+    text: "Day-to-day work in MS Excel and Microsoft Power BI, with some Python scripting."
+    skills: [Excel, Power BI, Python]
+  - id: h02
+    text: "Must know Golang or C; knowledge of JavaScript and TypeScript is helpful."
+    skills: [Go, C, JavaScript, TypeScript]
+    tags: [short-name]
+  - id: h03
+    text: "Go to our careers page and apply. Remote work is possible from Rome or Cairo."
+    skills: []
+    tags: [short-name]
+  - id: h04
+    text: "The CRM was rebuilt in Ruby, with Gradle builds and Cypress tests."
+    skills: []
+    tags: [short-name]
+  - id: h05
+    text: "Statistical analysis in R (tidyverse) and machine learning in Python."
+    skills: [Statistics, R, Machine learning, Python]
+    tags: [short-name]
+  - id: h06
+    text: "No experience with Snowflake or BigQuery yet."
+    skills: []
+    negated: [Snowflake, BigQuery]
+    tags: [negation]
+  - id: h07
+    text: "Candidates without a C# background are welcome; we use Java."
+    skills: [Java]
+    negated: [C#]
+    tags: [negation, short-name]
+  - id: h08
+    text: "Not familiar with Tableau; I build all reports in Qlik Sense."
+    skills: [Qlik]
+    negated: [Tableau]
+    tags: [negation]
+  - id: h09
+    text: "Owns the procure-to-pay cycle, from procurement to supplier payments, and keeps 3-way match exceptions low."
+    skills: [Purchase-to-pay, Procurement, Invoice matching]
+  - id: h10
+    text: "Prepared IFRS financial reporting packs, general ledger journals and the annual budgeting cycle; tested SOX internal controls."
+    skills: [IFRS, Financial reporting, General ledger, Budgeting, SOX, Internal controls]
+  - id: h11
+    text: "Built data pipelines in Apache Airflow and transformed data in dbt on PostgreSQL."
+    skills: [ETL, Airflow, dbt, PostgreSQL]
+  - id: h12
+    text: "Deep learning experience with PyTorch or TensorFlow; NumPy and Matplotlib are daily tools."
+    skills: [Deep learning, PyTorch, TensorFlow, NumPy, Matplotlib]
+  - id: h13
+    text: "Never used SPSS. Comfortable with SAS and Alteryx."
+    skills: [SAS, Alteryx]
+    negated: [SPSS]
+    tags: [negation]
+  - id: h14
+    text: "You are a team player with excellent presentation skills and strong leadership."
+    skills: [Teamwork, Presentation skills, Leadership]
+  - id: h15
+    text: "Created Jupyter notebooks for time-series forecasting and data cleansing."
+    skills: [Jupyter, Time series analysis, Forecasting, Data cleaning]
+  - id: h16
+    text: "No prior AWS experience is needed."
+    skills: []
+    negated: [AWS]
+    tags: [negation]
+  - id: h17
+    text: "Data visualization in Looker, with Git version control and Docker."
+    skills: [Data visualisation, Looker, Git, Docker]
+  - id: h18
+    text: "Automated invoice processing with Power Automate and VBA macros in Excel, cutting AP backlog by 30%."
+    skills: [Power Automate, VBA, Excel, Accounts payable]
+  - id: h19
+    text: "Wrote C++ and C code for embedded devices, then moved to C# for desktop tools."
+    skills: [C++, C, C#]
+    tags: [short-name]
+  - id: h20
+    text: "Agile delivery with stakeholder engagement across Ariba and Coupa rollouts; strong communicating skills."
+    skills: [Agile, Stakeholder management, Ariba, Coupa, Communication]
+  - id: h21
+    text: "Scripted reports in MATLAB and Scala; queried MySQL and MongoDB databases."
+    skills: [MATLAB, Scala, MySQL, MongoDB]
+  - id: h22
+    text: "Experience with Streamlit, Plotly and SQLite for small internal apps."
+    skills: [Streamlit, Plotly, SQLite]
