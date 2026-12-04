@@ -1,0 +1,7 @@
+[server]
+# Resume and CSV uploads over 5 MB are refused (the readers check again).
+maxUploadSize = 5
+
+[browser]
+# Privacy: send no usage statistics to Streamlit.
+gatherUsageStats = false

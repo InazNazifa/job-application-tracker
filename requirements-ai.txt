@@ -1,0 +1,4 @@
+# Optional: only for live AI suggestions with your own Anthropic API key in .env.
+# The app, the demo and the tests work without this.
+-r requirements.txt
+anthropic==2.17.0
