@@ -94,3 +94,33 @@ def follow_ups_on_or_before(conn: sqlite3.Connection, today_iso: str) -> list[di
     """Applications with a follow-up date on or before `today_iso`, oldest first."""
     rows = conn.execute(QUERIES["follow_ups_on_or_before"], {"today": today_iso})
     return [dict(row) for row in rows]
+
+
+def insert_resume(conn: sqlite3.Connection, version_name: str, text: str) -> int:
+    """Insert one resume; return its id. A duplicate version name raises IntegrityError."""
+    cursor = conn.execute(QUERIES["insert_resume"], {"version_name": version_name, "text": text})
+    return cursor.lastrowid
+
+
+def get_resume(conn: sqlite3.Connection, resume_id: int) -> dict | None:
+    row = conn.execute(QUERIES["get_resume"], {"id": resume_id}).fetchone()
+    return dict(row) if row else None
+
+
+def list_resumes(conn: sqlite3.Connection) -> list[dict]:
+    """Saved resumes without their text, newest first."""
+    return [dict(row) for row in conn.execute(QUERIES["list_resumes"])]
+
+
+def insert_match_result(conn: sqlite3.Connection, values: dict) -> int:
+    cursor = conn.execute(QUERIES["insert_match_result"], values)
+    return cursor.lastrowid
+
+
+def applications_for_report(conn: sqlite3.Connection) -> list[dict]:
+    return [dict(row) for row in conn.execute(QUERIES["applications_for_report"])]
+
+
+def all_history(conn: sqlite3.Connection) -> list[dict]:
+    """Every status change, grouped by application, oldest first."""
+    return [dict(row) for row in conn.execute(QUERIES["all_history"])]
