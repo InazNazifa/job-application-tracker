@@ -94,3 +94,22 @@ def follow_ups_on_or_before(conn: sqlite3.Connection, today_iso: str) -> list[di
     """Applications with a follow-up date on or before `today_iso`, oldest first."""
     rows = conn.execute(QUERIES["follow_ups_on_or_before"], {"today": today_iso})
     return [dict(row) for row in rows]
+
+
+def export_rows(conn: sqlite3.Connection, query_name: str) -> list[dict]:
+    """Every row of 'export_applications' or 'export_history', in id order."""
+    return [dict(row) for row in conn.execute(QUERIES[query_name])]
+
+
+def application_keys(conn: sqlite3.Connection) -> list[dict]:
+    return [dict(row) for row in conn.execute(QUERIES["application_keys"])]
+
+
+def insert_resume(conn: sqlite3.Connection, version_name: str, text: str) -> int:
+    cursor = conn.execute(QUERIES["insert_resume"], {"version_name": version_name, "text": text})
+    return cursor.lastrowid
+
+
+def delete_all(conn: sqlite3.Connection) -> None:
+    """Empty every table in one transaction (the BEGIN ... COMMIT is in the SQL)."""
+    conn.executescript(QUERIES["delete_all"])

@@ -6,6 +6,9 @@
 flowchart LR
   UI[app.py screens, issue 9] --> A[applications.py<br/>checks, add, edit, list, status change]
   UI --> F[followups.py<br/>due_followups, mark done, postpone]
+  UI --> C[csv_io.py<br/>export, import, delete all]
+  C -->|clean_form| A
+  C --> D
   A --> S[status.py<br/>allowed moves]
   F --> A
   A --> D[db.py]
@@ -18,6 +21,9 @@ flowchart LR
 - `db.py` only runs SQL from `sql/`; all rules are in the modules above it.
 - `errors.InputError` is the one error type for refused input; screens show its message.
 - "Today" is a parameter everywhere, so screens pass the real date and tests a fixed one.
+- `csv_io.py` reuses `applications.clean_form` for every imported row, so the Add form and the
+  import can never disagree about what is valid. Imported rows are stored as given (the "move to
+  Applied" date rule is not applied), so export then import gives back the same applications.
 
 ## Follow-up flow
 
