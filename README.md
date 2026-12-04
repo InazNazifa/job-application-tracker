@@ -4,6 +4,10 @@ Log job applications, never miss a follow-up, and check how a resume matches a p
 evidence you can verify. Works fully offline. AI wording suggestions are optional and off by
 default: they need your own Anthropic API key (model `claude-opus-5-5`).
 
+**Demo:** <https://job-application-tracker-demo.streamlit.app> (made-up sample data only;
+changes last for your browser session; the demo sleeps after 12 hours without visitors and the
+first visit wakes it, which takes a little while; it never calls an AI service).
+
 **Problem.** Job seekers lose track of applications, forget to follow up, and cannot tell how
 well a resume fits a posting. This tool keeps one register with a dated status history, lists
 what is due for follow-up, compares a resume with a posting line by line, and shows which
@@ -70,9 +74,22 @@ $env:JOBS_DB_PATH = "data/private/jobs.db"; .venv\Scripts\streamlit run app.py  
 JOBS_DB_PATH=data/private/jobs.db .venv/bin/streamlit run app.py              # macOS / Linux
 ```
 
-`data/private/` and `*.db` are git-ignored. The setting names are listed in `.env.example`;
-the app reads them from the environment (it does not load them from `.env`). See
-`docs/deployment.md` for all settings and the optional daily follow-up job.
+`data/private/` and `*.db` are git-ignored. The setting names are listed in `.env.example`.
+`DEMO_MODE` and `JOBS_DB_PATH` come from the environment of the shell that starts the app (the
+app does not load them from `.env`); `ANTHROPIC_API_KEY` may be in the environment or in `.env`
+(git-ignored). See `docs/deployment.md` for all settings.
+
+**Daily follow-up file (optional):** from the repository folder, with the venv's Python:
+
+```
+.venv\Scripts\python scripts\followups_daily.py      # Windows
+.venv/bin/python scripts/followups_daily.py          # macOS / Linux
+```
+
+It writes today's overdue and due-today list to `output/followups-YYYY-MM-DD.txt` in the
+repository (change the folder with `--output-dir DIR`, the database with `--db PATH`; default
+`JOBS_DB_PATH`, else `data/private/jobs.db`). `docs/deployment.md` shows how to run it every
+morning with Windows Task Scheduler.
 
 **Optional AI:** `pip install -r requirements-ai.txt`, put your own key in `.env` as
 `ANTHROPIC_API_KEY=...`, set a monthly spend limit at Anthropic, run in local mode and turn AI on
@@ -111,7 +128,8 @@ tool makes no network calls unless you turn AI on, and then sends only the text 
 
 [Requirements](docs/requirements.md) · [Design](docs/design.md) ·
 [Data dictionary](docs/data-dictionary.md) · [Methodology](docs/methodology.md) ·
-[Controls](docs/controls.md) · [Testing](docs/testing.md) · [Deployment](docs/deployment.md) ·
+[Controls](docs/controls.md) · [Testing](docs/testing.md) · [UAT](docs/uat.md) ·
+[Deployment](docs/deployment.md) ·
 [User guide](docs/user-guide.md) · [Limitations](docs/limitations.md) ·
 [Maintenance](docs/maintenance.md) · [AI evaluation results](evals/results.md) ·
 [Changelog](CHANGELOG.md)

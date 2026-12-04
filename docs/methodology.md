@@ -330,7 +330,11 @@ took over 10 seconds on such input.
 7. **What the user sees.** The count of kept suggestions, then each one labelled "AI suggestion,
    can be wrong, check every line" with its source line, suggested text, reason, and Accept and
    Reject buttons; the dropped count and reasons (`dropped_summary`, for example "1 suggestion
-   dropped: adds a number or year not in its quoted line (1)."). Accept adds the text to a copy
+   dropped: adds a number or year not in its quoted line (1)."), and a "Dropped suggestions"
+   expander listing each dropped one (quoted line, suggested text, and what was not found, for
+   example "adds a number or year not in its quoted line: 10"); dropped ones never get Accept.
+   When every suggestion was dropped the page says "All suggestions were dropped by the checks,
+   so none is shown." Accept adds the text to a copy
    box on the page only; nothing is written to the resume or the application (AC37). The Accept
    and Reject totals are saved in `ai_log` (`record_feedback`).
 8. **Demo mode (AC39).** `ai.example_output` reads `evals/saved/demo_example.json` (a made-up

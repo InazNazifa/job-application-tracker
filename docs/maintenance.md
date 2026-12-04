@@ -55,8 +55,8 @@ Local mode keeps everything in one SQLite file (`JOBS_DB_PATH`, default
 | What you see | Cause | Fix |
 |---|---|---|
 | Settings: switch disabled, "No API key found" | No `ANTHROPIC_API_KEY` in the environment or `.env`, or the app is in demo mode | Add the key to `.env`, run in local mode (`JOBS_DB_PATH` set) |
-| "The optional AI package is not installed..." | `anthropic` missing | `pip install -r requirements-ai.txt` |
-| "The API key was rejected..." | Wrong or revoked key | Replace the key in `.env` and restart the app |
+| "The optional AI package is not installed..." (on Settings, next to the switch, as soon as a key is found) | `anthropic` missing | `pip install -r requirements-ai.txt` |
+| "The API key was rejected. Check ANTHROPIC_API_KEY in your environment or .env file." | Wrong or revoked key | Replace the key where it is set (the environment wins over `.env`) and restart the app |
 | "The AI service is busy (rate limit)..." or "...is down at the moment" | Provider limit or outage | Wait and try again; the rest of the app works |
 | "The AI model ... is no longer available..." | Model retired | See "When the model is retired" above |
 | "The text contains <<< or >>>..." | Those strings were typed into the preview | Remove them and send again |

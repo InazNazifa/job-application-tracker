@@ -77,16 +77,18 @@ nothing:
 
 | Check | Message (example) |
 |---|---|
-| Extension is not `.csv` | "'a.xlsx' is not a .csv file. Please upload a CSV file." |
-| Over 5 MB | "The file is over the 5 MB limit (5.00 MB)." |
+| Extension is not `.csv` | "'a.xlsx' is not a .csv file. Please upload a CSV file." In the app, Streamlit's uploader refuses another extension first with its own message ("Invalid file extension ... Allowed: ..."); this check still guards the logic |
+| Over 5 MB (5 x 1024 x 1024 bytes) | "The file is over the 5 MB limit (5.01 MB)." The size is in the same unit as the limit and rounded up, so a file just over the limit never shows as 5.00 MB |
 | Empty, or only blank lines | "The file is empty." |
 | Contains NUL bytes (a program, image or zip renamed `.csv`) | "The file does not look like a text CSV (it contains binary data)." |
 | Not UTF-8 and not Windows-1252 text | "The file does not look like a text CSV (unreadable characters)." |
 | Not valid CSV (for example a field over 131,072 characters) | "The file could not be read as CSV (...)." |
+| Header is one column holding `;` (a semicolon-separated file) | "This file seems to use semicolons (;) between values. Save it as comma-separated CSV and try again." |
 | Missing `company`, `role` or `status` column | "The file is missing these columns: ..." |
 | Header only | "The file has a header row but no data rows." |
 
-Each data row is then checked with the same function as the Add form
+The Import button stays disabled, with the caption "Choose a CSV file to enable Import.", until
+a file is chosen. Each data row is then checked with the same function as the Add form
 (`applications.clean_form`), plus a required, known status. A bad row is not saved and is
 listed with its spreadsheet row number (header = row 1) and the first problem found, for
 example "Applied date must be a real date like 2026-12-05 or 05/12/2026.". A row with the same
@@ -100,8 +102,8 @@ good rows are saved in one transaction, each with a first history row.
 `csv_io.delete_all_data(conn, confirmation)` empties every table (applications, status_history,
 resumes, match_results, ai_log) only if the confirmation is exactly `DELETE`. Anything else,
 including `delete`, `DELETE ` with a space, or nothing, deletes nothing and returns the message
-"Nothing was deleted. Type DELETE in capital letters to confirm." The five deletes run as one
-transaction (`BEGIN ... COMMIT` in `sql/queries.sql`), so either every table is emptied or none.
+"Nothing was deleted. Type exactly DELETE (capital letters, no spaces) to confirm." The five
+deletes run as one transaction (`BEGIN ... COMMIT` in `sql/queries.sql`), so either every table is emptied or none.
 
 ## Demo privacy
 
@@ -161,7 +163,9 @@ confirm the exact text before it is sent (AC33). The app's Settings page states 
   an obeyed instruction that adds neither (for example praise) is not caught by the checks; the
   user's Accept is the safety net.
 - **Unsupported claims (AC35).** Each suggestion must quote a line of the confirmed resume and
-  may not add a dictionary skill or a number. The page states how many were dropped and why.
+  may not add a dictionary skill or a number. The page states how many were dropped and why,
+  and lists each dropped one with its reason in a "Dropped suggestions" expander (never with
+  Accept).
   Limits are in `docs/methodology.md` (numbers written as words, skills not in the dictionary).
 - **Human in the loop (AC37).** Every suggestion is labelled "AI suggestion, can be wrong,
   check every line" with Accept and Reject. Nothing changes the saved resume or the application;

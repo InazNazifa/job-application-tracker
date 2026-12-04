@@ -12,6 +12,7 @@ sends exactly that text through `call_model`, then checks the reply:
 call it: tests pass their own provider, and the demo reads a saved reply.
 """
 
+import importlib.util
 import json
 import os
 import re
@@ -46,6 +47,8 @@ RESUME_END = "<<<END_RESUME_TEXT>>>"
 EXAMPLE_LABEL = "Example output (saved, not a live AI call)"
 
 NO_KEY_MESSAGE = "No API key found"
+NO_KEY_HINT = (f"To use AI, put your own key in .env as {KEY_NAME} (or in the environment), "
+               "run in local mode and turn AI on in Settings.")
 SWITCH_OFF_MESSAGE = "AI suggestions are switched off in Settings."
 NOT_INSTALLED_MESSAGE = (
     "The optional AI package is not installed. Run: pip install -r requirements-ai.txt"
@@ -53,7 +56,8 @@ NOT_INSTALLED_MESSAGE = (
 INVALID_JSON_MESSAGE = "The AI reply could not be read (it was not valid JSON). No suggestions."
 WRONG_SCHEMA_MESSAGE = "The AI reply was not in the expected format. No suggestions."
 REFUSAL_MESSAGE = "The AI service declined to answer this request. No suggestions."
-KEY_REJECTED_MESSAGE = "The API key was rejected. Check the key in your .env file."
+KEY_REJECTED_MESSAGE = (f"The API key was rejected. Check {KEY_NAME} in your environment or "
+                        ".env file.")
 RATE_LIMIT_MESSAGE = "The AI service is busy (rate limit). Try again in a minute."
 RETIRED_MODEL_MESSAGE = (
     f"The AI model {MODEL} is no longer available. AI suggestions are off until the app "
@@ -63,6 +67,7 @@ TIMEOUT_MESSAGE = f"The AI service did not answer within {TIMEOUT_SECONDS} secon
 PROVIDER_DOWN_MESSAGE = "The AI service is down at the moment. Try again later."
 NO_CONNECTION_MESSAGE = "No connection to the AI service. Check your internet connection."
 REQUEST_FAILED_MESSAGE = "The AI service refused the request. No suggestions."
+ALL_DROPPED_MESSAGE = "All suggestions were dropped by the checks, so none is shown."
 
 # Reasons a suggestion is dropped (AC35).
 QUOTE_NOT_FOUND = "quoted line not found in your resume"
@@ -110,6 +115,11 @@ class Dropped:
     reason: str  # one of QUOTE_NOT_FOUND, NEW_SKILL, NEW_NUMBER
     detail: str = ""  # the skill or number that was added, if any
 
+    def explanation(self) -> str:
+        """The reason with what was added, for example "adds a skill not in its quoted line:
+        Tableau"."""
+        return f"{self.reason}: {self.detail}" if self.detail else self.reason
+
 
 @dataclass
 class AIResult:
@@ -119,6 +129,11 @@ class AIResult:
     message: str | None = None  # plain failure message; None when the reply was usable
     label: str = ""  # EXAMPLE_LABEL for the saved demo output
     log_id: int | None = None  # ai_log row, for recording Accept/Reject counts later
+
+    @property
+    def all_dropped(self) -> bool:
+        """The reply had suggestions, but every one failed the checks."""
+        return bool(self.dropped) and not self.suggestions
 
     def dropped_summary(self) -> str:
         """For example: "2 suggestions dropped: quoted line not found in your resume (1);
@@ -163,6 +178,11 @@ def has_api_key(env_path: Path | None = None) -> bool:
     return bool(_api_key(env_path))
 
 
+def package_installed() -> bool:
+    """True if the optional `anthropic` package can be imported (it is not imported here)."""
+    return importlib.util.find_spec("anthropic") is not None
+
+
 def ai_status(switch_on: bool, env_path: Path | None = None) -> tuple[bool, str]:
     """(available, message). AI is available only with a key AND the Settings switch on."""
     if not has_api_key(env_path):
@@ -198,9 +218,8 @@ def check_texts(resume_text: object, job_text: object) -> None:
         if not isinstance(text, str) or not text.strip():
             raise InputError(f"The {name} text is empty. Add it before asking for suggestions.")
         if len(text) > MAX_TEXT_CHARS:
-            raise InputError(
-                f"The {name} text is longer than {MAX_TEXT_CHARS:,} characters. Shorten it first."
-            )
+            raise InputError(f"The {name} text is {len(text):,} characters, longer than the "
+                             f"{MAX_TEXT_CHARS:,} limit. Shorten it first.")
 
 
 # ---------- the provider: the only code that talks to the AI service ----------

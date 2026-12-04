@@ -2,8 +2,10 @@
 
 ## Settings
 
-Settings are read from the environment (locally from `.env`, which is git-ignored; names are
-listed in `.env.example`). No setting is needed for the demo.
+`DEMO_MODE` and `JOBS_DB_PATH` are read from the environment of the shell that starts the app;
+the app does not load them from `.env`. `ANTHROPIC_API_KEY` may be in the environment or in
+`.env` (git-ignored). The names are listed in `.env.example`. No setting is needed for the
+demo.
 
 | Name | Meaning | Default |
 |---|---|---|
@@ -43,7 +45,8 @@ With no setting the app runs in demo mode (made-up sample, nothing saved).
 3. **Human step:** set a monthly spend limit for the key in the Anthropic console before using
    it. The app sends one request per Send click and has no spend limit of its own.
 4. Run in local mode, turn on "Use AI wording suggestions" in Settings, then use the AI section
-   on the Match page after a comparison.
+   on the Match page after a comparison. If the key is there but the package is not installed,
+   Settings says so next to the switch.
 
 The model is `claude-opus-5-5`, set in `src/jobs/ai.py` (`MODEL`). The hosted demo has no key and
 never calls the provider; it shows a saved example. To check the prompt with your own key:

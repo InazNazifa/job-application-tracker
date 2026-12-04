@@ -82,13 +82,22 @@ What the tool cannot do, known issues, and ideas for later. Measured figures are
 - The hosted demo keeps changes for the browser session only and sleeps after 12 hours without
   visitors; the first visit after that takes a while to wake it.
 - The app reads settings (`DEMO_MODE`, `JOBS_DB_PATH`) from the environment; it does not load
-  them from a `.env` file (only `ANTHROPIC_API_KEY` is also read from `.env`). Set them in the shell before `streamlit run app.py` (see the README).
+  them from a `.env` file (only `ANTHROPIC_API_KEY` is also read from `.env`). Set them in the
+  shell before `streamlit run app.py` (see the README).
 - Editing an application cannot change its status; status changes go through the status box so
   the history stays complete. A wrong status move is explained in the notes, not undone.
 - The CSV import does not import status history (only the applications export has a matching
   import).
 - The daily follow-up file is written only when the script runs; the Windows Task Scheduler job
   is optional and set up by the user.
+- Postpone: the number box allows only 1-30 in the browser, so 0, 31 or text cannot be entered
+  there; the app also refuses out-of-range values in its own logic (AC8 tests).
+- Wrong file type on upload: Streamlit's file picker refuses it with its own message ("Invalid
+  file extension ... Allowed: ...") before the app's check runs. The app's own check (for
+  example "'a.txt' is not a .csv file.") still guards the logic and is tested.
+- The rough text overlap line still shows when the resume has no dictionary skill: it compares
+  words, not skills, and AC16 places it after the evidence. Read the evidence, not the
+  percentage.
 
 ## Next ideas
 

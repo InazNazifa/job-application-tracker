@@ -162,12 +162,15 @@ def test_search_treats_wildcards_as_plain_text(three):
 
 
 def test_empty_database_and_no_match_messages(conn):
-    assert apps.list_message(conn, apps.list_applications(conn)) == (
-        "No applications yet, add one or load the sample")
+    # Local mode has no load-sample control, so its message must not promise one (dry run).
+    assert apps.list_message(conn, apps.list_applications(conn), is_demo=False) == (
+        "No applications yet. Add one above or import a CSV on Settings.")
+    assert "reload the page" in apps.list_message(conn, [], is_demo=True)
     apps.add_application(conn, Form(company="Acme", role="Analyst"), "Saved", TODAY)
-    assert apps.list_message(conn, apps.list_applications(conn, search="zzz")) == (
-        "No applications match")
-    assert apps.list_message(conn, apps.list_applications(conn)) is None
+    for is_demo in (False, True):
+        assert apps.list_message(conn, apps.list_applications(conn, search="zzz"),
+                                 is_demo) == "No applications match"
+        assert apps.list_message(conn, apps.list_applications(conn), is_demo) is None
 
 
 def test_edit_changes_fields_but_not_status_or_history(conn):

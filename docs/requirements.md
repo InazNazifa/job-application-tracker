@@ -1,6 +1,6 @@
 # Requirements: Job Application Tracker
 
-Status: draft for build. Written before any code. Author: AI persona (Finance / P2P process owner), not a real stakeholder.
+Status: agreed before the build and written before any code; v1.0.0 is built against it. Later wording changes are marked in the AC (AC3, after the AI dry run). Author: AI persona (Finance / P2P process owner), not a real stakeholder.
 Plan: `Portfolio Plan/04-job-application-tracker.md`. Shared standards: `Portfolio Plan/00-portfolio-overview.md`.
 
 ## 1. Problem and users
@@ -24,7 +24,7 @@ US8-US10 are added to the plan's US1-US7 so that every in-scope feature (control
 |---|---|---|
 | AC1 | core | The Add form saves company, role, location, source, link, job description text, applied date, status, follow-up date and notes. Company and role are required; an empty company or role is rejected with a message naming the field and nothing is saved. The quick path (company, role, source, status, then Save) needs no other field. Test: save a full record and a quick-path record; read both back unchanged. |
 | AC2 | core | Input checks: a link must start with `http://` or `https://`; job description is limited to 20,000 characters; applied date must be a valid date (stored ISO) and not more than 1 day in the future; source comes from a list (LinkedIn, Company site, Referral, Job board, Agency, Other). Each failure gives a plain message and saves nothing. Text such as `<script>alert(1)</script>` or `x'); DROP TABLE applications;--` is stored exactly as typed, shown as plain text (not run as HTML), and does not break the app. |
-| AC3 | core | The Applications table lists all applications with company, role, source, status, applied date and follow-up date; it can be filtered by status, source and a text search of company or role. An empty database shows "No applications yet, add one or load the sample"; a filter with no match shows "No applications match", not an error. The user can edit an application's fields, including notes and follow-up date. |
+| AC3 | core | The Applications table lists all applications with company, role, source, status, applied date and follow-up date; it can be filtered by status, source and a text search of company or role. An empty database shows "No applications yet. Add one above or import a CSV on Settings." (in the demo: "No applications yet. Add one above, or reload the page (a new browser session) to get the sample data back."; wording changed after the AI dry run, issue #11, because local mode has no load-sample control); a filter with no match shows "No applications match", not an error. The user can edit an application's fields, including notes and follow-up date. |
 
 ### US2. Move its status (core)
 **Accepted when** the history keeps every change with its date.

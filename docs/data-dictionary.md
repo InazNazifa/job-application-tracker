@@ -110,6 +110,9 @@ follow_up_date, notes` (the template is this header row only). Header names are 
 trimming spaces and ignoring case, in any order. `company`, `role` and `status` columns are
 required; other template columns may be left out. An `id` column (as in an export) is ignored:
 imported rows get new ids. Any other column is ignored and listed in the import result.
+Values are separated by commas; a semicolon-separated file is refused with its own message.
+The Settings page shows the date rule next to the template: "Dates: YYYY-MM-DD, or DD/MM/YYYY
+(day first)." So `05/12/2026` is 5 December 2026, never 12 May.
 
 | Column | Required in each row | Allowed values |
 |---|---|---|
