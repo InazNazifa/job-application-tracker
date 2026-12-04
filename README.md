@@ -4,6 +4,10 @@ Log job applications, never miss a follow-up, and check how a resume matches a p
 evidence you can verify. Works fully offline. AI wording suggestions are optional and off by
 default: they need your own Anthropic API key (model `claude-opus-5-5`).
 
+**Demo:** <https://job-application-tracker-demo.streamlit.app> (made-up sample data only;
+changes last for your browser session; the demo sleeps after 12 hours without visitors and the
+first visit wakes it, which takes a little while; it never calls an AI service).
+
 **Problem.** Job seekers lose track of applications, forget to follow up, and cannot tell how
 well a resume fits a posting. This tool keeps one register with a dated status history, lists
 what is due for follow-up, compares a resume with a posting line by line, and shows which
@@ -124,7 +128,8 @@ tool makes no network calls unless you turn AI on, and then sends only the text 
 
 [Requirements](docs/requirements.md) · [Design](docs/design.md) ·
 [Data dictionary](docs/data-dictionary.md) · [Methodology](docs/methodology.md) ·
-[Controls](docs/controls.md) · [Testing](docs/testing.md) · [Deployment](docs/deployment.md) ·
+[Controls](docs/controls.md) · [Testing](docs/testing.md) · [UAT](docs/uat.md) ·
+[Deployment](docs/deployment.md) ·
 [User guide](docs/user-guide.md) · [Limitations](docs/limitations.md) ·
 [Maintenance](docs/maintenance.md) · [AI evaluation results](evals/results.md) ·
 [Changelog](CHANGELOG.md)

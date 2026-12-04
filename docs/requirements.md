@@ -1,6 +1,6 @@
 # Requirements: Job Application Tracker
 
-Status: draft for build. Written before any code. Author: AI persona (Finance / P2P process owner), not a real stakeholder.
+Status: agreed before the build and written before any code; v1.0.0 is built against it. Later wording changes are marked in the AC (AC3, after the AI dry run). Author: AI persona (Finance / P2P process owner), not a real stakeholder.
 Plan: `Portfolio Plan/04-job-application-tracker.md`. Shared standards: `Portfolio Plan/00-portfolio-overview.md`.
 
 ## 1. Problem and users

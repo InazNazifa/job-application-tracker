@@ -2,6 +2,16 @@
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-05
+
+First release. Core (AC1-AC30) and all extras (AC31-AC43) are built and tested: application
+register with status history, follow-ups with a sidebar count, offline resume-to-posting match
+with evidence lines, dashboard, CSV export/import, delete all, demo mode with made-up data,
+daily follow-up file, and optional AI wording suggestions (off by default, own key only,
+redaction, preview and confirmation, source-line checks, no text in the log, evaluation on
+saved fixtures). 494 tests pass with the network blocked. Real UAT with a person is still to
+come; the AI persona dry runs are recorded in `docs/uat.md` and are not a sign-off.
+
 - Repository scaffold, CI.
 - Application register (add, edit, list, filter, search) with input checks, allowed status
   moves, status history and applied/follow-up date rules; follow-ups (overdue and due today,
@@ -60,3 +70,7 @@
   checks, so none is shown."; the key-rejected message names `ANTHROPIC_API_KEY` and both
   places; Settings warns when a key is found but the `anthropic` package is missing; the
   40,000-character limit is shown before Send and the refusal gives the actual count.
+- Docs completion (#17): `docs/uat.md` with the real-UAT script, empty results and sign-off
+  tables, and both AI dry-run sections; README demo link and UAT link; stale statements fixed
+  (requirements status line, CI trigger wording, `.env.example` note); AC29 added to the
+  AC-to-test table, so all 43 ACs are mapped.

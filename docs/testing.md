@@ -10,7 +10,7 @@
 Tests use an in-memory SQLite database (`db.connect(":memory:")`), or a temporary file when a
 test checks that data survives a reload. Every test runs with the network blocked
 (`tests/conftest.py`). Dates are fixed (today = 2026-12-05), never the system clock. CI runs both
-commands on every push and pull request (`.github/workflows/ci.yml`).
+commands on every push to `main` and on every pull request (`.github/workflows/ci.yml`).
 
 ## Latest results
 
@@ -18,7 +18,7 @@ Run 2026-12-05 on branch `issue-11-17-uat-fixes-docs` (from `main` at `b75faea`)
 Python 3.12.14, pytest 9.2.0, ruff 0.17.6, `anthropic` not installed.
 
 ```
-python -m pytest -q    494 passed in 31.99s
+python -m pytest -q    494 passed in 35.20s
 ruff check .           All checks passed!
 ```
 
@@ -79,7 +79,12 @@ truncated and garbage files). No binary fixtures are committed. Dashboard expect
 counted by hand from the scenario in the test, recounted with plain SQL, or recounted from the
 `data/sample/` files, never with `jobs.reports`.
 
+**UAT:** `docs/uat.md`. The real UAT with a person has not been run yet. The two AI persona
+dry runs recorded there are not UAT and not a sign-off.
+
 ## Acceptance criteria to tests
+
+All 43 ACs (AC1-AC43) are mapped below to a test or, for AC29, to the document that shows it.
 
 | AC | What is checked | Tests |
 |---|---|---|
@@ -121,6 +126,7 @@ counted by hand from the scenario in the test, recounted with plain SQL, or reco
 | AC27 (data and logic) | `DEMO_MODE` / `JOBS_DB_PATH` rule (13 cases) and default path; demo loads 18 applications, every status, one resume, 10+ applications past Saved in one source, chronological histories; overdue (3, 3, 5, 7 days) and due-today follow-ups on three different "today" dates; dates shifted by the days since 2026-12-05; a demo add, status change and delete-all leave the sample files' hashes unchanged and a new session restores the sample; local mode persists in the file and loads no sample; sample companies use made-up words and every email and link is on `example.com` | `test_demo.py` (all) |
 | AC27 (notice) | "Use sample files only. This demo shares a public server." on the Match and Settings pages (the upload pages) in demo mode | `test_app.py`: `test_upload_pages_show_the_demo_notice` (2) |
 | AC28 | Outbound connection and DNS lookup blocked in every test (autouse fixture); `jobs` imports with `anthropic` unimportable | `conftest.py` `block_network`; `test_no_network.py` (all) |
+| AC29 | `.github/workflows/ci.yml` runs `ruff check .` and `pytest -q` on Python 3.12 for every push to `main` and every pull request; it sets no secret, and the tests block the network (`conftest.py`), so CI makes no network call in the tests (pip downloads the pinned packages before them). Green or red is shown on the pull request on GitHub, not recorded here | document: `.github/workflows/ci.yml`; `conftest.py` `block_network` |
 | AC30 | Settings shows the "AI suggestions (optional)" section, "AI: **Off**", a switch that is off (disabled in the demo and with no key), the data notice and the limitations ("not a hiring score"). Parameterised SQL: code review in `docs/controls.md` | `test_app.py`: `test_settings_shows_ai_off_and_disabled`; `test_app_ai.py`: `test_no_key_disables_the_switch_with_the_message` |
 
 Schema: all five tables and their columns match the plan, `ai_log` has no text column, the
