@@ -1,0 +1,1 @@
+{"no_evidence": false, "suggestions": [{"source_line": "Built Tableau dashboards for the customer service team.", "suggested_text": "Built Tableau dashboards that the customer service team used every day.", "reason": "The job asks for Tableau dashboards."}]}

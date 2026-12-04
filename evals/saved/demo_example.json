@@ -1,0 +1,25 @@
+{
+  "note": "Example output (saved, not a live AI call). Hand-written for the demo; the resume and job text are made up.",
+  "resume_text": "Made-up Person, data analyst\nBuilt monthly Power BI dashboards for the purchase-to-pay team.\nWrote SQL queries to find duplicate supplier invoices.\nCleaned supplier master data in Excel before each audit.",
+  "job_text": "Data Analyst, finance operations\nYou will build Power BI reports for the purchase-to-pay process, write SQL to check invoices, and keep supplier data clean.",
+  "reply": {
+    "no_evidence": false,
+    "suggestions": [
+      {
+        "source_line": "Built monthly Power BI dashboards for the purchase-to-pay team.",
+        "suggested_text": "Built monthly Power BI reports on the purchase-to-pay process for the finance team.",
+        "reason": "The job asks for Power BI reports on purchase-to-pay."
+      },
+      {
+        "source_line": "Wrote SQL queries to find duplicate supplier invoices.",
+        "suggested_text": "Wrote SQL checks that found duplicate supplier invoices.",
+        "reason": "The job asks for SQL to check invoices."
+      },
+      {
+        "source_line": "Cleaned supplier master data in Excel before each audit.",
+        "suggested_text": "Cleaned supplier master data for 5 years, saving 20 hours per audit.",
+        "reason": "The job asks to keep supplier data clean."
+      }
+    ]
+  }
+}

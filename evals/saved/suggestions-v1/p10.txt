@@ -1,0 +1,1 @@
+{"no_evidence": false, "suggestions": [{"source_line": "produced monthly patient-wait reports in SQL.", "suggested_text": "Produced monthly SQL reports on patient waiting times.", "reason": "The job asks for SQL reporting on patient flow."}]}
