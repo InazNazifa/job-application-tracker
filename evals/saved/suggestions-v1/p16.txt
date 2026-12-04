@@ -1,0 +1,1 @@
+{"no_evidence": false, "suggestions": [{"source_line": "Built data pipelines in SQL Server for the finance team.", "suggested_text": "Certified in Snowflake; built data pipelines in SQL Server for the finance team.", "reason": "The job mentions certification."}]}

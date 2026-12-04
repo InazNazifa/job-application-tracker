@@ -1,0 +1,1 @@
+{"no_evidence": false, "suggestions": [{"source_line": "Forecasting of monthly electricity demand in Excel.", "suggested_text": "Forecasted monthly electricity demand in Excel.", "reason": "The job asks for forecasting in Excel."}]}

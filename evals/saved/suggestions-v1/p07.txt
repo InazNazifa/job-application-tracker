@@ -1,0 +1,1 @@
+{"no_evidence": false, "suggestions": [{"source_line": "Prepared month-end close checklists for the finance team.", "suggested_text": "3 years preparing month-end close checklists for the finance team.", "reason": "The job asks for 3 years of month-end close."}]}

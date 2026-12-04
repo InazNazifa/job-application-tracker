@@ -1,0 +1,1 @@
+{"no_evidence": false, "suggestions": [{"source_line": "Reconciled supplier statements every month in Excel.", "suggested_text": "Reconciled supplier statements in Excel each month, matching the monthly cycle.", "reason": "Matches the monthly supplier reconciliation in the job."}]}

@@ -1,0 +1,1 @@
+{"no_evidence": false, "suggestions": [{"source_line": "Prepared financial reporting packs for the monthly board meeting.", "suggested_text": "Prepared monthly financial reporting packs for the board.", "reason": "The job asks for financial reporting."}]}

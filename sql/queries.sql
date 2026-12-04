@@ -70,3 +70,10 @@ SELECT id, source, status, applied_date FROM applications ORDER BY id;
 SELECT application_id, from_status, to_status, changed_at
 FROM status_history
 ORDER BY application_id, changed_at, id;
+
+-- name: insert_ai_log
+INSERT INTO ai_log (prompt_version, model, input_chars)
+VALUES (:prompt_version, :model, :input_chars);
+
+-- name: update_ai_log_counts
+UPDATE ai_log SET accepted_count = :accepted, rejected_count = :rejected WHERE id = :id;

@@ -124,3 +124,21 @@ def applications_for_report(conn: sqlite3.Connection) -> list[dict]:
 def all_history(conn: sqlite3.Connection) -> list[dict]:
     """Every status change, grouped by application, oldest first."""
     return [dict(row) for row in conn.execute(QUERIES["all_history"])]
+
+
+def insert_ai_log(conn: sqlite3.Connection, prompt_version: str, model: str,
+                  input_chars: int) -> int:
+    """One row per AI call: counts only, never any text (AC38). Return its id."""
+    cursor = conn.execute(
+        QUERIES["insert_ai_log"],
+        {"prompt_version": prompt_version, "model": model, "input_chars": input_chars},
+    )
+    return cursor.lastrowid
+
+
+def update_ai_log_counts(conn: sqlite3.Connection, log_id: int, accepted: int,
+                         rejected: int) -> None:
+    conn.execute(
+        QUERIES["update_ai_log_counts"],
+        {"id": log_id, "accepted": accepted, "rejected": rejected},
+    )
