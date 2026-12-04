@@ -9,7 +9,7 @@ register with status history, follow-ups with a sidebar count, offline resume-to
 with evidence lines, dashboard, CSV export/import, delete all, demo mode with made-up data,
 daily follow-up file, and optional AI wording suggestions (off by default, own key only,
 redaction, preview and confirmation, source-line checks, no text in the log, evaluation on
-saved fixtures). 494 tests pass with the network blocked. Real UAT with a person is still to
+saved fixtures), and one-line "what to do" captions on every insight (acceptance review). 495 tests pass with the network blocked. Real UAT with a person is still to
 come; the AI persona dry runs are recorded in `docs/uat.md` and are not a sign-off.
 
 - Repository scaffold, CI.

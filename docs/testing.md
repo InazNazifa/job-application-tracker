@@ -18,7 +18,7 @@ Run 2026-12-05 on branch `issue-11-17-uat-fixes-docs` (from `main` at `b75faea`)
 Python 3.12.14, pytest 9.2.0, ruff 0.17.6, `anthropic` not installed.
 
 ```
-python -m pytest -q    494 passed in 35.20s
+python -m pytest -q    495 passed in 32.94s
 ruff check .           All checks passed!
 ```
 

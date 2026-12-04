@@ -230,3 +230,13 @@ def test_docx_resume_upload_is_saved(app):  # AC10
     click(app, "Save resume")
     assert "Resume saved." in all_text(app)
     assert "Upload v1" in app.selectbox(key="match_resume").options
+
+
+def test_dashboard_and_match_say_what_to_do(app):  # requirements section 5 ("so what?")
+    go_to(app, "Dashboard")
+    text = all_text(app)
+    assert "set your follow-up delay" in text
+    assert "Compare months before and after a change" in text
+    go_to(app, "Match")
+    click(app, "Compare")
+    assert "reword the line" in all_text(app)  # the demo resume has a negated skill

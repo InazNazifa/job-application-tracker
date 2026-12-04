@@ -245,6 +245,8 @@ def show_history(conn, app_id: int) -> None:
     rows = [{**row, "from_status": row["from_status"] or "(added)"}
             for row in history(conn, app_id)]
     table(rows, {"changed_at": "Date", "from_status": "From", "to_status": "To"})
+    st.caption("A long gap since the last change means the application has stalled: follow "
+               "up, or close it as No reply or Withdrawn.")
 
 
 # ---------------------------------------------------------------- Follow-ups
@@ -357,6 +359,8 @@ def show_match_report(report: matching.MatchReport) -> None:
         st.subheader(f"Mentioned but negated in the resume ({len(report.negated)})")
         table([asdict(item) for item in report.negated],
               {"skill": "Skill", "resume_line": "Resume line"})
+        st.caption("If you do have the skill, reword the line; if you don't, leave it out "
+                   "and treat the skill as missing.")
     if report.overlap_label:
         st.markdown(f"**{report.overlap_label}**")
         st.caption(matching.OVERLAP_CAPTION)
@@ -472,6 +476,8 @@ def show_ai_result(conn, result: ai.AIResult) -> None:
     if result.dropped:
         st.caption(result.dropped_summary())
         show_dropped(result.dropped)
+        st.caption("If most suggestions are dropped, do not rely on this prompt or model "
+                   "version: check the evaluation results before using it again.")
     decisions = st.session_state.setdefault("ai_decisions", {})
     for number, suggestion in enumerate(result.suggestions):
         show_suggestion(conn, result, number, decisions.get(number))
@@ -604,6 +610,8 @@ def show_rates(figures: reports.Dashboard) -> None:
     median.metric("Median days to reply", figures.median_days_text)
     if total["note"]:
         st.caption(total["note"])
+    st.caption("Use the median days to reply to set your follow-up delay: follow up a little "
+               "after the usual reply time.")
     st.markdown("**By source**")
     rate_table(figures.by_source, "Source")
     st.caption("Spend more time on sources that reply; change or drop sources with many "
@@ -612,6 +620,9 @@ def show_rates(figures: reports.Dashboard) -> None:
     rate_table(figures.by_month, "Month")
     st.caption("A response counts when an application reached Screening, Interview, Offer or "
                "Rejected. Percentages are shown only for groups of 10 or more applications.")
+    st.caption("Compare months before and after a change (new resume, new sources) to see if "
+               "it helped; with small counts, one reply changes the picture, so do not "
+               "over-read them.")
 
 
 def rate_text(count_text: str, percent) -> str:
