@@ -260,6 +260,18 @@ def test_valid_suggestion_kept_and_invented_ones_dropped(conn, skills):
         "4 suggestions dropped: quoted line not found in your resume (1); "
         "adds a skill not in its quoted line (1); "
         "adds a number or year not in its quoted line (2).")
+    # The page lists each dropped one with what was not found in its line.
+    assert [d.explanation() for d in result.dropped] == [
+        ai.QUOTE_NOT_FOUND, f"{ai.NEW_SKILL}: Tableau", f"{ai.NEW_NUMBER}: 10",
+        f"{ai.NEW_NUMBER}: 2019"]
+    assert not result.all_dropped
+
+
+def test_all_dropped_only_when_every_suggestion_failed(skills):
+    invented = ("Used Python for data cleaning on customer records.", "10 years of Python.")
+    assert ai.check_reply(reply(invented), RESUME, skills).all_dropped
+    assert not ai.check_reply(reply(), RESUME, skills).all_dropped
+    assert not ai.check_reply(reply(no_evidence=True), RESUME, skills).all_dropped
 
 
 def test_quote_compared_after_normalising_spaces_and_case(skills):
@@ -331,13 +343,26 @@ def test_confirmed_text_is_sent_exactly_once(conn, skills):
     ("   \n", JOB, "resume text is empty"),
     (RESUME, None, "job description text is empty"),
     (123, JOB, "resume text is empty"),
-    ("x" * (ai.MAX_TEXT_CHARS + 1), JOB, "longer than"),
+    ("x" * (ai.MAX_TEXT_CHARS + 1), JOB,
+     "The resume text is 40,001 characters, longer than the 40,000 limit"),
 ])
 def test_bad_input_refused_before_any_call(conn, skills, resume, job, message):
     provider = FakeProvider(reply())
     with pytest.raises(InputError, match=message):
         ai.suggest(conn, resume, job, skills, provider=provider)
     assert provider.calls == [] and log_rows(conn) == []
+
+
+def test_key_rejected_message_names_the_setting_and_both_places():
+    assert ai.KEY_REJECTED_MESSAGE == (
+        "The API key was rejected. Check ANTHROPIC_API_KEY in your environment or .env file.")
+
+
+def test_package_installed_follows_find_spec(monkeypatch):
+    monkeypatch.setattr(ai.importlib.util, "find_spec", lambda name: None)
+    assert not ai.package_installed()
+    monkeypatch.setattr(ai.importlib.util, "find_spec", lambda name: object())
+    assert ai.package_installed()
 
 
 # ---------- AC38: one ai_log row per call, counts only ----------

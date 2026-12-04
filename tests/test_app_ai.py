@@ -136,6 +136,7 @@ def test_demo_shows_the_saved_example_and_never_calls_the_provider(monkeypatch):
     assert ai.EXAMPLE_LABEL in [i.value for i in at.info]
     assert [c.value for c in at.caption].count("AI suggestion, can be wrong, check every line") == 2
     assert "1 suggestion dropped: adds a number or year not in its quoted line (1)." in page_text(at)
+    assert "Dropped suggestions (1)" in [e.label for e in at.expander]
     assert not any(b.label == "Prepare the text to send" for b in at.button)
     assert at.session_state.conn.execute("SELECT COUNT(*) FROM ai_log").fetchone()[0] == 0
 
@@ -151,8 +152,33 @@ def test_no_key_disables_the_switch_with_the_message(monkeypatch, db_path, provi
     go_to(at, "Match")
     click(at, "Compare")
     assert ai.NO_KEY_MESSAGE in [i.value for i in at.info]
+    assert ai.NO_KEY_HINT in [c.value for c in at.caption]  # how to turn AI on
     assert ai.EXAMPLE_LABEL in [i.value for i in at.info]
     assert provider.calls == []
+
+
+def test_settings_says_when_the_ai_package_is_missing(monkeypatch, db_path, provider):
+    monkeypatch.setattr(ai, "package_installed", lambda: False)
+    at = local_app(monkeypatch, db_path)
+    go_to(at, "Settings")
+    assert ai.NOT_INSTALLED_MESSAGE in [w.value for w in at.warning]
+
+    monkeypatch.setattr(ai, "package_installed", lambda: True)
+    at.run()
+    assert ai.NOT_INSTALLED_MESSAGE not in [w.value for w in at.warning]
+
+
+def test_all_dropped_says_so_plainly(monkeypatch, db_path, provider):
+    monkeypatch.setattr(ai, "call_model",
+                        lambda system, user: json.dumps({"no_evidence": False,
+                                                         "suggestions": [INVENTED]}))
+    at = local_app(monkeypatch, db_path)
+    switch_ai_on_and_compare(at)
+    click(at, "Prepare the text to send")
+    at.checkbox(key="ai_confirm").check().run()
+    click(at, "Send to AI")
+    assert ai.ALL_DROPPED_MESSAGE in [i.value for i in at.info]
+    assert not any(b.label == "Accept" for b in at.button)
 
 
 def test_key_but_switch_off_shows_the_example_only(monkeypatch, db_path, provider):  # AC31
@@ -176,6 +202,8 @@ def test_preview_is_redacted_and_cancel_sends_nothing(monkeypatch, db_path, prov
     for detail in RESUME_PERSONAL:
         assert detail not in resume_box.value
     assert "[EMAIL]" in resume_box.value and "[ID]" in resume_box.value
+    assert (f"Each text can be up to 40,000 characters. Now: resume {len(resume_box.value):,}, "
+            f"job text {len(job_box.value):,}.") in [c.value for c in at.caption]
     assert "hr@made-up-company.example" not in job_box.value
     counts = at.dataframe[-1].value
     assert counts.set_index("Replaced with").loc["[EMAIL]", "In the resume"] == 1
@@ -231,6 +259,10 @@ def test_results_change_nothing_until_accept_and_accept_only_fills_the_copy_box(
     captions = [c.value for c in at.caption]
     assert captions.count("AI suggestion, can be wrong, check every line") == 1
     assert "1 suggestion dropped: adds a number or year not in its quoted line (1)." in captions
+    dropped_text = [t.value for t in at.text]
+    assert f"Dropped because: {ai.NEW_NUMBER}: 10" in dropped_text
+    assert f"Suggested: {INVENTED['suggested_text']}" in dropped_text
+    assert ai.ALL_DROPPED_MESSAGE not in [i.value for i in at.info]
     assert at.code[0].value == "(nothing accepted yet)"
     assert rows(db_path, "resumes") == resumes_before
     assert rows(db_path, "applications") == applications_before

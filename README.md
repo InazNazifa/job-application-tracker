@@ -70,9 +70,10 @@ $env:JOBS_DB_PATH = "data/private/jobs.db"; .venv\Scripts\streamlit run app.py  
 JOBS_DB_PATH=data/private/jobs.db .venv/bin/streamlit run app.py              # macOS / Linux
 ```
 
-`data/private/` and `*.db` are git-ignored. The setting names are listed in `.env.example`;
-the app reads them from the environment (it does not load them from `.env`). See
-`docs/deployment.md` for all settings.
+`data/private/` and `*.db` are git-ignored. The setting names are listed in `.env.example`.
+`DEMO_MODE` and `JOBS_DB_PATH` come from the environment of the shell that starts the app (the
+app does not load them from `.env`); `ANTHROPIC_API_KEY` may be in the environment or in `.env`
+(git-ignored). See `docs/deployment.md` for all settings.
 
 **Daily follow-up file (optional):** from the repository folder, with the venv's Python:
 

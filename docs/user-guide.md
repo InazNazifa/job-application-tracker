@@ -85,7 +85,7 @@ If the job has no description, or no skill from the dictionary is found in it, a
 Below the comparison. AI is off unless you run the app locally with your own key (see
 `docs/deployment.md`) and turn it on in Settings. Otherwise this section shows a saved example,
 labelled "Example output (saved, not a live AI call)", so you can see what it does; nothing is
-sent anywhere.
+sent anywhere. With no key, the section says "No API key found" and how to turn AI on.
 
 With AI on:
 
@@ -93,13 +93,16 @@ With AI on:
    `[EMAIL]`, `[PHONE]`, `[ADDRESS]`, `[ID]` or `[LINK]`, and a table shows how many of each
    were removed from the resume and the job text.
 2. Read both boxes. They hold **exactly** the text that will be sent. Names of people and
-   employers are **not** removed: edit out anything you do not want to send.
+   employers are **not** removed: edit out anything you do not want to send. Each text can be
+   up to 40,000 characters; the count under the boxes shows how long each one is now.
 3. Tick **I have checked this text and want to send it**, then click **Send to AI**. Click
    **Cancel** to send nothing.
 4. Each suggestion is labelled "AI suggestion, can be wrong, check every line" and shows your
    line, the suggested wording and the reason. Suggestions that quote a line not in your resume,
    or add a skill or a number that the line does not have, are dropped, and the page says how
-   many and why.
+   many and why. Open **Dropped suggestions** to see each one with what was not found in your
+   line. Dropped suggestions cannot be accepted. If every suggestion was dropped, the page says
+   so.
 5. Click **Accept** only if the suggestion is true about you; otherwise **Reject**. Accepted text
    goes to the **Copy box**; copy it into your own resume. The app never changes your saved
    resume or applications.
@@ -122,9 +125,10 @@ again** to prepare a new request.
 ## Settings
 
 - **AI suggestions (optional)**: Off by default. The switch works only when the app runs locally
-  and finds your own `ANTHROPIC_API_KEY`; otherwise it is disabled with "No API key found" (or,
-  in the demo, a note that the demo never calls an AI service). AI can be wrong: check every
-  line. Everything else works without AI.
+  and finds your own `ANTHROPIC_API_KEY` (in the environment or in `.env`); otherwise it is
+  disabled with "No API key found" (or, in the demo, a note that the demo never calls an AI
+  service). If the key is found but the optional package is not installed, a warning says so
+  next to the switch. AI can be wrong: check every line. Everything else works without AI.
 - **Your data** and **Limitations**: read these once.
 - **Export**: **Download applications (CSV)** and **Download status history (CSV)** give every
   field. They open in Excel or Google Sheets. Text that starts with `=`, `+`, `-` or `@` (for

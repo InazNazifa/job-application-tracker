@@ -53,3 +53,10 @@
   rounded up ("5.01 MB", never "5.00 MB"), a semicolon-separated CSV gets its own message, the
   delete message says "Type exactly DELETE (capital letters, no spaces)", the import section
   shows the date rule and why Import is disabled, and the README gives the daily-script command.
+- Fixes from the AI-screen dry run (US5): the docs agree on where settings come from
+  (`DEMO_MODE`/`JOBS_DB_PATH` from the shell, `ANTHROPIC_API_KEY` from the environment or
+  `.env`); with no key the Match page says how to turn AI on; dropped suggestions are listed
+  with what was not found (never offered for Accept); "All suggestions were dropped by the
+  checks, so none is shown."; the key-rejected message names `ANTHROPIC_API_KEY` and both
+  places; Settings warns when a key is found but the `anthropic` package is missing; the
+  40,000-character limit is shown before Send and the refusal gives the actual count.

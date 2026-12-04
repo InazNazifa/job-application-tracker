@@ -56,7 +56,7 @@ flowchart LR
 | Follow-ups | Overdue (with days overdue) and Due today tables; Mark done; Postpone by 1-30 days | `followups.due_followups`, `mark_done`, `postpone` |
 | Match | Pick an application and a resume, Compare: message, matched skills (resume line, job line), missing skills (job line), mentioned but negated, then "Rough text overlap: NN%" with its fixed caption. Then "AI wording suggestions (optional)": the saved example (demo, no key or switch off) or the live flow (see AI flow below). Add a resume by PDF/DOCX upload or pasted text with a version name | `matching.run_match`, `resumes.save_resume`, `documents.read_resume_file`, `read_pasted_text`, `redact.redact`, `ai.ai_status`, `ai.neutralise`, `ai.suggest`, `ai.record_feedback`, `ai.example_output` |
 | Dashboard | Funnel bar chart and ended counts; applications per week bar chart; response and interview rates (total, by source, by month) as counts with a percentage only for groups of 10 or more; median days to reply | `reports.build_dashboard` |
-| Settings | "AI suggestions (optional)": the AI switch (Off by default, enabled only in local mode with a key, otherwise disabled with "No API key found"), "AI: Off/On", the "AI can be wrong" warning; what the tool does with the data; limitations; export (two CSV downloads); import with a template and a per-row report; delete all with typed DELETE | `ai.has_api_key`, `csv_io.*` |
+| Settings | "AI suggestions (optional)": the AI switch (Off by default, enabled only in local mode with a key, otherwise disabled with "No API key found"; with a key but no `anthropic` package, a warning that it is not installed), "AI: Off/On", the "AI can be wrong" warning; what the tool does with the data; limitations; export (two CSV downloads); import with a template and a per-row report; delete all with typed DELETE | `ai.has_api_key`, `ai.package_installed`, `csv_io.*` |
 
 The sidebar on every page shows the page choice, demo or local mode, and "Follow-ups: N overdue"
 from `due_followups(...).sidebar_label`.
@@ -105,13 +105,18 @@ Screen decisions and the reasons:
   `ai.has_api_key()` gives the key check alone. Neither ever returns the key.
 - `ai.suggest(conn, resume_text, job_text, skills, provider=None) -> AIResult`. Sends the given
   texts (the ones the user confirmed), writes one `ai_log` row, checks the reply. Refuses empty,
-  non-text or over 40,000-character input with `InputError` (nothing sent, nothing logged). The
+  non-text or over 40,000-character input with `InputError` giving the actual count (nothing
+  sent, nothing logged). The
   provider defaults to `ai.call_model`, looked up at call time, so a test can replace
   `ai.call_model` for the whole app.
 - `AIResult`: `suggestions` (kept: `source_line`, `suggested_text`, `reason`), `dropped`
   (`suggestion`, `reason`, `detail`), `no_evidence`, `message` (plain failure text or None),
-  `label`, `log_id`, and `dropped_summary()`, for example "1 suggestion dropped: adds a number
-  or year not in its quoted line (1)."
+  `label`, `log_id`, `all_dropped` (the reply had suggestions and every one failed the checks)
+  and `dropped_summary()`, for example "1 suggestion dropped: adds a number or year not in its
+  quoted line (1)." `Dropped.explanation()` adds what was not found, for example "adds a skill
+  not in its quoted line: Tableau".
+- `ai.package_installed()`: whether the optional `anthropic` package can be imported (checked
+  with `importlib.util.find_spec`, not imported), so Settings can say it is missing.
 - `ai.record_feedback(conn, log_id, accepted, rejected)` saves the Accept and Reject totals.
 - `ai.example_output(skills) -> (pair, AIResult)`: the saved demo reply through the same checks,
   labelled "Example output (saved, not a live AI call)"; never calls the provider, logs nothing.

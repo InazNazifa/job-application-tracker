@@ -163,7 +163,9 @@ confirm the exact text before it is sent (AC33). The app's Settings page states 
   an obeyed instruction that adds neither (for example praise) is not caught by the checks; the
   user's Accept is the safety net.
 - **Unsupported claims (AC35).** Each suggestion must quote a line of the confirmed resume and
-  may not add a dictionary skill or a number. The page states how many were dropped and why.
+  may not add a dictionary skill or a number. The page states how many were dropped and why,
+  and lists each dropped one with its reason in a "Dropped suggestions" expander (never with
+  Accept).
   Limits are in `docs/methodology.md` (numbers written as words, skills not in the dictionary).
 - **Human in the loop (AC37).** Every suggestion is labelled "AI suggestion, can be wrong,
   check every line" with Accept and Reject. Nothing changes the saved resume or the application;
