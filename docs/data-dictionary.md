@@ -81,3 +81,55 @@ hold resume, job or suggestion text.
 | input_chars | INTEGER, not null | Characters sent | 0 or more | AI module |
 | accepted_count | INTEGER, not null | Suggestions the user accepted | 0 or more | Match page |
 | rejected_count | INTEGER, not null | Suggestions rejected or dropped | 0 or more | Match page |
+
+## CSV files (export and import)
+
+Made by `src/jobs/csv_io.py`. UTF-8 with a byte-order mark (so Excel shows non-English text
+correctly), comma separated, header in row 1, an empty cell for an empty (`NULL`) value.
+
+### Applications export (`applications.csv`)
+
+Columns, in this order: `id, company, role, location, source, link, job_text, applied_date,
+status, follow_up_date, notes`. One row per application, in id order; meanings as in the
+`applications` table above. Any text starting with `=`, `+`, `-`, `@`, tab or carriage return
+gets a `'` in front so a spreadsheet shows it as text (see `docs/controls.md`).
+
+### Status history export (`status_history.csv`)
+
+Columns: `id, application_id, from_status, to_status, changed_at`. One row per
+`status_history` row, in id order. Export only: it is not imported.
+
+### Import file and template
+
+Columns: `company, role, location, source, link, job_text, applied_date, status,
+follow_up_date, notes` (the template is this header row only). Header names are matched after
+trimming spaces and ignoring case, in any order. `company`, `role` and `status` columns are
+required; other template columns may be left out. An `id` column (as in an export) is ignored:
+imported rows get new ids. Any other column is ignored and listed in the import result.
+
+| Column | Required in each row | Allowed values |
+|---|---|---|
+| company, role | yes | 1-200 characters |
+| status | yes | one of the eight statuses |
+| source | no | empty or one of the six sources |
+| link | no | empty or starts with `http://` / `https://` |
+| applied_date, follow_up_date | no | `YYYY-MM-DD` or `DD/MM/YYYY`; same date rules as the Add form |
+| location, job_text, notes | no | same length limits as the Add form |
+
+A leading `'` added by the export is removed again on import, so an exported file imports back
+unchanged.
+
+## Sample data (`data/sample/`)
+
+All made up by hand (one made-up person, 18 made-up applications, made-up job texts and resume);
+source, licence and file list in `data/sample/README.md`. Loaded only in demo mode
+(`src/jobs/demo.py`).
+
+| File | Columns | Loaded by |
+|---|---|---|
+| `applications.csv` | the import columns above | `csv_io.import_applications_csv`, after moving every date |
+| `status_moves.csv` | `application_number` (1 = first data row of `applications.csv`), `to_status`, `changed_at` (ISO date) | `applications.change_status`, one call per row, in file order |
+| `resume_demo.txt` | plain text | inserted into `resumes` as "Demo resume (made up)" |
+
+Dates in the files are written as if today were 2026-12-05; at load every date is moved by
+(today minus 2026-12-05) days, so overdue and due-today follow-ups always exist.

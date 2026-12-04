@@ -1,0 +1,33 @@
+AINA SAMPEL
+Data Analyst
+Email: aina.sampel@example.com | Phone: +60 12-000 0123
+Address: 12, Jalan Contoh 3/1, Taman Sampel, 47300 Petaling Jaya, Selangor
+IC: 990101-00-1234
+Profile: https://example.com/aina-sampel
+(Everything in this resume is made up for the demo. The person, contact details and employers do not exist.)
+
+SUMMARY
+Data analyst with 3 years of experience in finance operations reporting. I turn accounts payable and procurement data into clear reports and dashboards.
+
+SKILLS
+SQL, Python (pandas, scikit-learn), Excel (pivot tables, Power Query), Power BI, data visualisation, statistics.
+Process knowledge: purchase-to-pay, invoice matching, accounts payable.
+No experience in Tableau.
+
+EXPERIENCE
+Finance Data Analyst, Contoh Shared Services (fictional), Kuala Lumpur, 2023 to present
+- Built Power BI dashboards for accounts payable ageing, used by 5 team leads.
+- Wrote SQL queries that match invoices to purchase orders, cutting manual checks by 30%.
+- Automated a monthly Excel report with Python and pandas.
+- Presented monthly results to finance managers.
+
+Accounts Payable Executive, Sampel Trading (fictional), Shah Alam, 2021 to 2023
+- Processed about 400 supplier invoices a month in SAP.
+- Handled three-way invoice matching and supplier queries.
+- Approved payments of up to RM 5,000 each.
+
+EDUCATION
+Bachelor of Science in Statistics, Universiti Rekaan (fictional), 2021
+
+CERTIFICATES
+Power BI data analyst certificate, 2024

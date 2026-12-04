@@ -1,0 +1,49 @@
+company,role,location,source,link,job_text,applied_date,status,follow_up_date,notes
+Contoh Pharma Services Sdn Bhd,Data Science Analyst,Kuala Lumpur,LinkedIn,https://example.com/jobs/101,"We are looking for a Data Science Analyst to support our finance team.
+You will build reports in Power BI and write SQL queries against our data warehouse.
+Python with pandas is required; scikit-learn is a plus.
+Knowledge of purchase-to-pay and invoice matching is an advantage.",2026-10-12,Applied,2026-10-19,Applied through the careers page link on LinkedIn.
+Sampel Data Lab Sdn Bhd,Data Analyst,Petaling Jaya,LinkedIn,https://example.com/jobs/102,"Join a small analytics team.
+Must have: SQL, Excel (pivot tables), data visualisation.
+Nice to have: R or Python, and statistics.",2026-10-16,Applied,2026-10-23,
+Rekaan Health Analytics,BI Analyst,Cyberjaya,Company site,https://example.com/jobs/103,"Design and maintain Power BI dashboards for operations.
+Strong SQL and DAX skills.
+Good communication and stakeholder management.",2026-10-18,Applied,2026-10-25,"Offer received, salary to discuss."
+Example Shared Services Centre,P2P Analyst,Kuala Lumpur,Referral,https://example.com/jobs/104,"Analyse the purchase-to-pay process end to end.
+Monitor invoice matching exceptions and accounts payable ageing.
+Advanced Excel; experience with SAP is preferred.",2026-10-21,Applied,2026-10-28,Referred by a former colleague (made up).
+Contoh Logistics Hub,Reporting Analyst,Shah Alam,LinkedIn,https://example.com/jobs/105,"Produce weekly operations reports in Excel and Power BI.
+SQL to pull data from the warehouse system.",2026-10-24,Applied,2026-10-31,
+Sampel Finance Operations,Accounts Payable Analyst,Kuala Lumpur,LinkedIn,https://example.com/jobs/106,"Support the accounts payable team with three-way invoice matching.
+Excel is essential. No SQL experience needed.
+Understanding of purchase-to-pay controls.",2026-10-26,Applied,2026-11-02,
+Rekaan Retail Insights,Data Analyst (Python),Petaling Jaya,LinkedIn,https://example.com/jobs/107,"Clean and analyse sales data with Python and pandas.
+Build forecasting models; machine learning experience is a plus.
+Present findings to managers. Git for version control.",2026-10-31,Applied,2026-11-30,"Interview went well, follow-up postponed once."
+Contoh Biotech Research,Junior Data Scientist,Cyberjaya,Agency,https://example.com/jobs/108,"Apply statistics and machine learning to lab data.
+Python or R required. Experience with Azure is a plus.",2026-11-02,Applied,2026-11-09,Withdrew: role needed relocation.
+Example Procurement Solutions,Procurement Data Analyst,Kuala Lumpur,LinkedIn,https://example.com/jobs/109,"Analyse procurement spend and supplier performance.
+SQL, Excel and Power BI.
+Purchase-to-pay knowledge required.",2026-11-07,Applied,2026-12-08,Screening call done; follow-up postponed to wait for the panel date.
+Sampel Insurance Analytics,Data Analyst,Kuala Lumpur,LinkedIn,https://example.com/jobs/110,"Work with claims data using SQL and Python.
+Tableau or Power BI for dashboards.",2026-11-09,Applied,2026-11-16,
+Rekaan Energy Data,Analytics Engineer,Kuala Lumpur,Company site,https://example.com/jobs/111,"Build data pipelines with SQL and Python.
+Experience with Azure and Git.
+Data modelling for Power BI reports.",2026-11-14,Applied,2026-12-02,Technical interview booked.
+Contoh Medical Devices,Commercial Data Analyst,Petaling Jaya,LinkedIn,https://example.com/jobs/112,"Support the commercial team with sales analysis in Excel and Power BI.
+SQL is required. Google Sheets is used by some teams.",2026-11-21,Applied,2026-11-28,
+Example Finance Hub,Invoice Matching Analyst,Kuala Lumpur,Referral,https://example.com/jobs/113,"Own the invoice matching exception queue.
+Accounts payable and purchase-to-pay experience.
+Excel and basic SQL.",2026-11-25,Applied,2026-12-02,
+Sampel Supply Chain,Supply Chain Data Analyst,Shah Alam,LinkedIn,https://example.com/jobs/114,"Analyse inventory and delivery data.
+Python, SQL and Power BI.
+Forecasting experience is an advantage.",2026-11-28,Applied,2026-12-05,
+Rekaan Consumer Health,Data Science Analyst,Kuala Lumpur,LinkedIn,https://example.com/jobs/115,"Use Python, SQL and Power BI to answer business questions.
+Generative AI and prompt engineering are a plus.
+Clear communication with non-technical colleagues.",2026-12-02,Applied,2026-12-09,
+Contoh Clinical Data,Data Analyst,Cyberjaya,Job board,https://example.com/jobs/116,"Prepare clinical operations reports.
+R and SQL required; statistics background.",2026-11-17,Applied,2026-11-24,
+Example Analytics Studio,Power BI Developer,Kuala Lumpur,Company site,https://example.com/jobs/117,"Build Power BI reports with DAX.
+SQL Server and Excel.",,Saved,,Saved to apply this week.
+Sampel Pharma Operations,Finance Data Analyst,Petaling Jaya,Company site,https://example.com/jobs/118,"Finance reporting with Excel and Power BI.
+Purchase-to-pay and accounts payable knowledge.",,Saved,,
