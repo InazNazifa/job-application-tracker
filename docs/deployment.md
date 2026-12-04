@@ -9,7 +9,7 @@ listed in `.env.example`). No setting is needed for the demo.
 |---|---|---|
 | `DEMO_MODE` | `1`/`true`/`yes`/`on`: demo mode (made-up sample in memory, nothing saved). `0`/`false`/`no`/`off`: local mode. | empty: demo mode unless `JOBS_DB_PATH` is set |
 | `JOBS_DB_PATH` | Path of the SQLite file for local use. Setting it turns on local mode. | `data/private/jobs.db` (when local mode is forced with `DEMO_MODE=0`) |
-| `ANTHROPIC_API_KEY` | Optional AI suggestions; leave empty to keep AI off. | empty |
+| `ANTHROPIC_API_KEY` | Optional AI suggestions, your own key; leave empty to keep AI off. Read from the environment or from `.env` (the only setting the app reads from `.env` itself). Never shown, saved or logged. | empty |
 
 For your own data, run locally with `JOBS_DB_PATH` set (or `DEMO_MODE=0`). The hosted demo is
 deployed with no settings, so it always runs in demo mode.
@@ -23,8 +23,8 @@ From the repository folder, after the setup in the README, with the virtual envi
 streamlit run app.py
 ```
 
-The app opens at http://localhost:8501. Settings are read from the environment of the shell that
-starts the app (the app does not load `.env` by itself):
+The app opens at http://localhost:8501. `DEMO_MODE` and `JOBS_DB_PATH` are read from the
+environment of the shell that starts the app (the app does not load them from `.env`):
 
 | Shell | Local mode with your own database |
 |---|---|
@@ -34,10 +34,26 @@ starts the app (the app does not load `.env` by itself):
 
 With no setting the app runs in demo mode (made-up sample, nothing saved).
 
+## Optional AI suggestions (local mode only)
+
+1. Install the optional package: `pip install -r requirements-ai.txt` (adds `anthropic` on top
+   of `requirements.txt`; the app, the demo and the tests work without it).
+2. Put your own key in `.env` as `ANTHROPIC_API_KEY=...` (or set it in the environment).
+   `.env` is git-ignored; never commit it.
+3. **Human step:** set a monthly spend limit for the key in the Anthropic console before using
+   it. The app sends one request per Send click and has no spend limit of its own.
+4. Run in local mode, turn on "Use AI wording suggestions" in Settings, then use the AI section
+   on the Match page after a comparison.
+
+The model is `claude-opus-5-5`, set in `src/jobs/ai.py` (`MODEL`). The hosted demo has no key and
+never calls the provider; it shows a saved example. To check the prompt with your own key:
+`python scripts/run_evals.py --live` (see `docs/maintenance.md`).
+
 ## Hosted demo
 
 Streamlit Community Cloud, deployed from the GitHub repository with `app.py` as the entry point
-and no secrets, so it always runs in demo mode. Uploads are limited to 5 MB
+and no secrets (no API key), so it always runs in demo mode and the AI section shows only the
+saved example. Uploads are limited to 5 MB
 (`.streamlit/config.toml`). The demo sleeps after 12 hours without visitors. Rollback: redeploy
 an earlier commit or release tag.
 

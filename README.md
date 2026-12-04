@@ -1,8 +1,8 @@
 # Job Application Tracker
 
 Log job applications, never miss a follow-up, and check how a resume matches a posting with
-evidence you can verify. Works fully offline; AI suggestions are optional, not built in this
-version, and off.
+evidence you can verify. Works fully offline. AI wording suggestions are optional and off by
+default: they need your own Anthropic API key (model `claude-opus-5-5`).
 
 **Problem.** Job seekers lose track of applications, forget to follow up, and cannot tell how
 well a resume fits a posting. This tool keeps one register with a dated status history, lists
@@ -25,6 +25,11 @@ sources get replies.
 - **Settings:** export to CSV (applications and status history), import from CSV with a
   template and a report of every rejected row, delete all data with a typed confirmation.
 - **Daily follow-up file:** an optional script writes today's list to a text file.
+- **AI wording suggestions (optional, off by default):** with your own Anthropic key, in local
+  mode, the Match page removes contact details, shows you the exact text, and sends it only
+  after you tick a box. Each suggestion must quote a real line of your resume, is labelled "can
+  be wrong", and is used only if you click Accept (it goes to a copy box; your resume is never
+  changed). The hosted demo shows a saved example and never calls the AI service.
 
 ## Quick start
 
@@ -66,8 +71,12 @@ JOBS_DB_PATH=data/private/jobs.db .venv/bin/streamlit run app.py              # 
 ```
 
 `data/private/` and `*.db` are git-ignored. The setting names are listed in `.env.example`;
-the app reads them from the environment (it does not load `.env` by itself). See
+the app reads them from the environment (it does not load them from `.env`). See
 `docs/deployment.md` for all settings and the optional daily follow-up job.
+
+**Optional AI:** `pip install -r requirements-ai.txt`, put your own key in `.env` as
+`ANTHROPIC_API_KEY=...`, set a monthly spend limit at Anthropic, run in local mode and turn AI on
+in Settings. Details in `docs/deployment.md`.
 
 ## Tests
 
@@ -85,7 +94,8 @@ Every test runs with the network blocked. Latest results are in `docs/testing.md
   hiring score.
 - Negation is recognised for a short list of phrases only; PDF columns can be read in the wrong
   order; scanned PDFs must be pasted as text.
-- AI wording suggestions are not built in this version.
+- AI suggestions can be wrong: the checks catch invented quotes, skills and numbers in digits,
+  but not, for example, "ten years" written as words. Check every line before you accept it.
 - The hosted demo sleeps after 12 hours without visitors; the first visit wakes it, which takes
   a little while.
 
@@ -95,7 +105,7 @@ Full list: `docs/limitations.md`.
 
 **All sample data is made up**: one made-up person, made-up companies, made-up job texts and a
 made-up resume (`data/sample/README.md`). Real use keeps everything on your own computer; the
-tool makes no network calls.
+tool makes no network calls unless you turn AI on, and then sends only the text you confirm.
 
 ## Documents
 
@@ -103,6 +113,7 @@ tool makes no network calls.
 [Data dictionary](docs/data-dictionary.md) · [Methodology](docs/methodology.md) ·
 [Controls](docs/controls.md) · [Testing](docs/testing.md) · [Deployment](docs/deployment.md) ·
 [User guide](docs/user-guide.md) · [Limitations](docs/limitations.md) ·
+[Maintenance](docs/maintenance.md) · [AI evaluation results](evals/results.md) ·
 [Changelog](CHANGELOG.md)
 
 ## How it was built

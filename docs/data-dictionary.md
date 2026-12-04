@@ -71,18 +71,20 @@ recomputed from the saved texts when the page is shown.
 
 ## ai_log
 
-One row per AI call (optional feature). Counts only: there is deliberately no column that could
-hold resume, job or suggestion text.
+One row per AI request actually sent (optional feature), written by `ai.suggest` before the
+call, so a call that then fails is logged too. No row for input refused before sending, for a
+cancelled preview or for the demo's saved example. Counts only: there is deliberately no column
+that could hold resume, job or suggestion text (AC38).
 
 | Column | Type | Meaning | Allowed values | Source |
 |---|---|---|---|---|
 | id | INTEGER PK | Row id | auto | database |
 | created_at | TEXT, not null | When the call was made (UTC) | `YYYY-MM-DD HH:MM:SS` | database default |
-| prompt_version | TEXT, not null | Prompt file version used | short version label | AI module |
-| model | TEXT, not null | Model name | model identifier | AI module |
-| input_chars | INTEGER, not null | Characters sent | 0 or more | AI module |
-| accepted_count | INTEGER, not null | Suggestions the user accepted | 0 or more | Match page |
-| rejected_count | INTEGER, not null | Suggestions rejected or dropped | 0 or more | Match page |
+| prompt_version | TEXT, not null | Prompt file version used: `ai.PROMPT_VERSION`, also the file name in `prompts/` | for example `suggestions-v1` | AI module |
+| model | TEXT, not null | Model name: `ai.MODEL` | for example `claude-opus-5-5` | AI module |
+| input_chars | INTEGER, not null | Characters of everything sent: system prompt plus user message | 0 or more | AI module |
+| accepted_count | INTEGER, not null | Suggestions the user accepted; 0 when written, then updated by `ai.record_feedback` after each Accept or Reject click | 0 or more | Match page |
+| rejected_count | INTEGER, not null | Suggestions the user rejected (suggestions dropped by the checks are not counted); 0 when written, updated as above | 0 or more | Match page |
 
 ## CSV files (export and import)
 

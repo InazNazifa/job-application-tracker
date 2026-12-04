@@ -22,7 +22,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent / "src"))  # `import jobs
 
 # jobs.matching imports scikit-learn, which takes several seconds the first time. Importing it
 # here pays that cost once when the app starts, not on the first Compare click (NFR1).
-from jobs import csv_io, demo, matching, reports, resumes
+from jobs import ai, csv_io, demo, matching, redact, reports, resumes
 from jobs.applications import (
     SOURCES,
     ApplicationForm,
@@ -43,6 +43,13 @@ from jobs.status import ALLOWED_MOVES, STATUSES
 
 PAGES = ["Applications", "Follow-ups", "Match", "Dashboard", "Settings"]
 DEMO_NOTICE = "Use sample files only. This demo shares a public server."
+AI_WARNING = ("AI can be wrong. Check every line it suggests before you use it, and use only "
+              "what is true about you.")
+AI_SUGGESTION_LABEL = "AI suggestion, can be wrong, check every line"
+CONFIRM_LABEL = "I have checked this text and want to send it"
+MARKER_MESSAGE = ("The text contains <<< or >>>. Remove them, then send again: the app uses them "
+                  "to mark where your text starts and ends.")
+AI_STATE = ["ai_preview", "ai_result", "ai_decisions"]
 ALL = "All"
 
 st.set_page_config(page_title="Job Application Tracker", layout="wide")
@@ -289,11 +296,11 @@ def page_match(conn, is_demo: bool) -> None:
     st.header("Match")
     st.caption("Compare a saved resume with an application's job text, skill by skill. "
                "The evidence lines come first so you can check every result.")
-    compare_section(conn)
+    compare_section(conn, is_demo)
     add_resume(conn, is_demo)
 
 
-def compare_section(conn) -> None:
+def compare_section(conn, is_demo: bool) -> None:
     applications = list_applications(conn)
     if not applications:
         st.info("No applications yet. Add one on the Applications page.")
@@ -309,14 +316,27 @@ def compare_section(conn) -> None:
                                key="match_app")
     resume_id = resume_box.selectbox("Resume", list(resume_labels),
                                      format_func=resume_labels.get, key="match_resume")
-    if not st.button("Compare"):
+    if st.button("Compare"):
+        # A new comparison starts the AI section again from the beginning.
+        clear_match_state()
+        try:
+            report = matching.run_match(conn, app_id, resume_id, skill_dictionary())
+        except (InputError, SkillsFileError) as problem:
+            st.warning(str(problem))
+            return
+        st.session_state.match = {"pair": (app_id, resume_id), "report": report}
+    # The result is kept in the session, so ticking a box in the AI section (which reruns the
+    # page) does not hide it. Choosing another application or resume hides it.
+    match = st.session_state.get("match")
+    if match is None or match["pair"] != (app_id, resume_id):
         return
-    try:
-        report = matching.run_match(conn, app_id, resume_id, skill_dictionary())
-    except (InputError, SkillsFileError) as problem:
-        st.warning(str(problem))
-        return
-    show_match_report(report)
+    show_match_report(match["report"])
+    ai_suggestions_section(conn, is_demo, app_id, resume_id)
+
+
+def clear_match_state() -> None:
+    for name in ["match", *AI_STATE]:
+        st.session_state.pop(name, None)
 
 
 def show_match_report(report: matching.MatchReport) -> None:
@@ -340,6 +360,146 @@ def show_match_report(report: matching.MatchReport) -> None:
     if report.overlap_label:
         st.markdown(f"**{report.overlap_label}**")
         st.caption(matching.OVERLAP_CAPTION)
+
+
+# ---------------------------------------------------------------- Match: AI suggestions
+
+def ai_suggestions_section(conn, is_demo: bool, app_id: int, resume_id: int) -> None:
+    """Optional AI wording suggestions (AC31, AC33-AC39). Live only in local mode with a key
+    and the Settings switch on; otherwise the saved example, and the provider is never
+    called (AC39)."""
+    st.subheader("AI wording suggestions (optional)")
+    available, message = ai.ai_status(st.session_state.get("ai_on", False))
+    if is_demo or not available:
+        st.info("Demo mode: no AI service is called." if is_demo else message)
+        show_example_output(conn)
+        return
+    st.warning(AI_WARNING)
+    if "ai_result" in st.session_state:
+        show_ai_result(conn, st.session_state.ai_result)
+        if st.button("Start again"):
+            for name in AI_STATE:
+                st.session_state.pop(name, None)
+            st.rerun()
+        return
+    if "ai_preview" in st.session_state:
+        confirm_and_send(conn, st.session_state.ai_preview)
+        return
+    st.caption("Nothing is sent until you have checked the exact text and confirmed it.")
+    if st.button("Prepare the text to send"):
+        try:
+            st.session_state.ai_preview = prepare_preview(conn, app_id, resume_id)
+        except InputError as problem:
+            st.error(str(problem))
+            return
+        st.rerun()
+
+
+def show_example_output(conn) -> None:
+    pair, result = ai.example_output(skill_dictionary())
+    with st.expander("The made-up resume and job text this example belongs to"):
+        st.text(pair["resume_text"])
+        st.text(pair["job_text"])
+    show_ai_result(conn, result)
+
+
+def prepare_preview(conn, app_id: int, resume_id: int) -> dict:
+    """Step 1: redact both texts (AC32). The marker strings are neutralised here, not later,
+    so the text the user checks is exactly the text that is sent (AC33)."""
+    resume = redact.redact(resumes.get_resume(conn, resume_id)["text"])
+    job = redact.redact(get_application(conn, app_id)["job_text"])
+    counts = [{"kind": f"[{kind}]", "resume": resume.counts[kind], "job": job.counts[kind]}
+              for kind in resume.counts]
+    return {"resume": ai.neutralise(resume.text), "job": ai.neutralise(job.text),
+            "counts": counts}
+
+
+def confirm_and_send(conn, preview: dict) -> None:
+    """Steps 1-3 of AC33: what was removed, the exact text in editable boxes, then a tick
+    before Send. Whatever is in the boxes when Send is clicked is what is sent."""
+    st.markdown("**Step 1. Removed before sending**")
+    table(preview["counts"], {"kind": "Replaced with", "resume": "In the resume",
+                              "job": "In the job text"})
+    st.caption("Names of people and employers are not removed. Edit them out below if you do "
+               "not want to send them.")
+    st.markdown("**Step 2. The exact text that will be sent (you can edit it)**")
+    resume_text = st.text_area("Resume text to send", preview["resume"], height=250,
+                               key="ai_resume_text")
+    job_text = st.text_area("Job text to send", preview["job"], height=200, key="ai_job_text")
+    st.markdown("**Step 3. Confirm**")
+    confirmed = st.checkbox(CONFIRM_LABEL, key="ai_confirm")
+    send_box, cancel_box = st.columns(2)
+    if cancel_box.button("Cancel"):
+        st.session_state.pop("ai_preview")
+        st.session_state.flash = "Cancelled. Nothing was sent."
+        st.rerun()
+    if not send_box.button("Send to AI", disabled=not confirmed):
+        return
+    # build_user_message would change these strings, so the sent text would differ from the
+    # confirmed text. Refuse instead (AC33).
+    if ai.neutralise(resume_text) != resume_text or ai.neutralise(job_text) != job_text:
+        st.error(MARKER_MESSAGE)
+        return
+    try:
+        result = ai.suggest(conn, resume_text, job_text, skill_dictionary())
+    except (InputError, SkillsFileError) as problem:
+        st.error(str(problem))
+        return
+    st.session_state.pop("ai_preview")
+    st.session_state.ai_result = result
+    st.session_state.ai_decisions = {}
+    st.rerun()
+
+
+def show_ai_result(conn, result: ai.AIResult) -> None:
+    """Kept suggestions with Accept and Reject, the dropped count and reasons, and the copy
+    box. Suggestion text is shown with st.text, never as markdown (it comes from outside)."""
+    if result.label:
+        st.info(result.label)
+    if result.message:
+        st.error(result.message)
+        return
+    if result.no_evidence:
+        st.info("The AI found nothing in your resume that fits this job. No suggestions.")
+    st.caption(f"Suggestions kept after the checks: {len(result.suggestions)}.")
+    if result.dropped:
+        st.caption(result.dropped_summary())
+    decisions = st.session_state.setdefault("ai_decisions", {})
+    for number, suggestion in enumerate(result.suggestions):
+        show_suggestion(conn, result, number, decisions.get(number))
+    accepted = [suggestion.suggested_text for number, suggestion in enumerate(result.suggestions)
+                if decisions.get(number) == "accepted"]
+    st.markdown("**Copy box (accepted suggestions)**")
+    st.caption("Copy what you want into your own resume. The app never changes your saved "
+               "resume or applications.")
+    st.code("\n".join(accepted) or "(nothing accepted yet)", language=None, wrap_lines=True)
+
+
+def show_suggestion(conn, result: ai.AIResult, number: int, decision: str | None) -> None:
+    suggestion = result.suggestions[number]
+    with st.container(border=True):
+        st.caption(AI_SUGGESTION_LABEL)
+        st.text(f"Your line: {suggestion.source_line}")
+        st.text(f"Suggested: {suggestion.suggested_text}")
+        st.text(f"Reason: {suggestion.reason}")
+        if decision:
+            st.caption(f"You {decision} this suggestion.")
+            return
+        accept_box, reject_box = st.columns(2)
+        accept_box.button("Accept", key=f"ai_accept_{number}", on_click=decide,
+                          args=(conn, result, number, "accepted"))
+        reject_box.button("Reject", key=f"ai_reject_{number}", on_click=decide,
+                          args=(conn, result, number, "rejected"))
+
+
+def decide(conn, result: ai.AIResult, number: int, decision: str) -> None:
+    """Accept or Reject one suggestion. Accept only puts the text in the copy box (AC37)."""
+    decisions = st.session_state.ai_decisions
+    decisions[number] = decision
+    if result.log_id is not None:  # the saved example has no ai_log row
+        chosen = list(decisions.values())
+        ai.record_feedback(conn, result.log_id, chosen.count("accepted"),
+                           chosen.count("rejected"))
 
 
 def add_resume(conn, is_demo: bool) -> None:
@@ -456,27 +616,41 @@ def rate_table(rates: pd.DataFrame, group_label: str) -> None:
 
 def page_settings(conn, today: date, is_demo: bool) -> None:
     st.header("Settings")
-    ai_section()
+    ai_section(is_demo)
     data_notice()
     export_section(conn)
     import_section(conn, today, is_demo)
     delete_section(conn)
 
 
-def ai_section() -> None:
+def ai_section(is_demo: bool) -> None:
+    """The AI switch (AC31). It can be turned on only in local mode with a key; the key itself
+    is never read here, only whether there is one."""
     st.subheader("AI suggestions (optional)")
-    st.markdown("AI: **Off**")
-    st.toggle("Use AI wording suggestions", value=False, disabled=True)
-    st.caption("Not built yet: AI wording suggestions come in a later version, so the switch "
-               "stays off. Every feature on these pages works without AI, and nothing is sent "
-               "to any outside service.")
+    can_switch = ai.has_api_key() and not is_demo
+    # Kept in "ai_on", not a widget key, so the choice survives moving between pages.
+    switch_on = st.toggle("Use AI wording suggestions",
+                          value=st.session_state.get("ai_on", False) and can_switch,
+                          disabled=not can_switch)
+    st.session_state.ai_on = switch_on and can_switch
+    st.markdown(f"AI: **{'On' if st.session_state.ai_on else 'Off'}**")
+    if is_demo:
+        st.caption("The demo never calls an AI service. The Match page shows a saved example.")
+    elif not can_switch:
+        st.caption(f"{ai.NO_KEY_MESSAGE}. To use AI, install requirements-ai.txt and put your "
+                   f"own key in .env as {ai.KEY_NAME}.")
+    st.warning(AI_WARNING)
+    st.caption(f"Model: {ai.MODEL}. When AI is on, the Match page removes contact details, shows "
+               "you the exact text, and sends it only after you tick the box. Every other "
+               "feature works without AI.")
 
 
 def data_notice() -> None:
     st.subheader("Your data")
     st.markdown("""
 - **Local only.** Run on your own computer, everything stays in one SQLite file on that
-  computer. The tool makes no network calls.
+  computer. The tool makes no network calls, unless you turn AI on: then only the text you
+  check and confirm on the Match page is sent to Anthropic, and only when you click Send.
 - **Resume text is personal data.** It is stored only in that file. Delete it below when you
   no longer need it.
 - **The hosted demo** uses made-up sample data. Anything you change there lasts only for your
@@ -488,7 +662,7 @@ def data_notice() -> None:
   dictionary is not seen. The match is **not a hiring score** and says nothing about your
   chances.
 - Negation ("no experience in SQL") is recognised for a short list of phrases only.
-- AI can be wrong. When AI suggestions are added, check every line before using it.
+- AI can be wrong. Check every line it suggests before using it.
 - Redaction (used before any AI request) removes contact details and ID numbers, but **names
   of people and employers are not removed**.
 - PDF tables and columns may be read in the wrong order; a scanned PDF has no text, so paste
@@ -553,6 +727,7 @@ def delete_section(conn) -> None:
             st.error(str(problem))
         else:
             st.session_state.pop("import_result", None)
+            clear_match_state()
             saved("All data deleted.")
 
 

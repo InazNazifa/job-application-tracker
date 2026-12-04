@@ -75,6 +75,34 @@ Compares one resume with one application's job description, skill by skill.
 
 If the job has no description, or no skill from the dictionary is found in it, a message says so.
 
+**AI wording suggestions (optional)**
+
+Below the comparison. AI is off unless you run the app locally with your own key (see
+`docs/deployment.md`) and turn it on in Settings. Otherwise this section shows a saved example,
+labelled "Example output (saved, not a live AI call)", so you can see what it does; nothing is
+sent anywhere.
+
+With AI on:
+
+1. Click **Prepare the text to send**. Contact details and ID numbers are replaced with
+   `[EMAIL]`, `[PHONE]`, `[ADDRESS]`, `[ID]` or `[LINK]`, and a table shows how many of each
+   were removed from the resume and the job text.
+2. Read both boxes. They hold **exactly** the text that will be sent. Names of people and
+   employers are **not** removed: edit out anything you do not want to send.
+3. Tick **I have checked this text and want to send it**, then click **Send to AI**. Click
+   **Cancel** to send nothing.
+4. Each suggestion is labelled "AI suggestion, can be wrong, check every line" and shows your
+   line, the suggested wording and the reason. Suggestions that quote a line not in your resume,
+   or add a skill or a number that the line does not have, are dropped, and the page says how
+   many and why.
+5. Click **Accept** only if the suggestion is true about you; otherwise **Reject**. Accepted text
+   goes to the **Copy box**; copy it into your own resume. The app never changes your saved
+   resume or applications.
+
+If something goes wrong (no connection, the service is busy, the key is rejected, the reply
+cannot be read), a plain message says so and the rest of the page keeps working. Click **Start
+again** to prepare a new request.
+
 ## Dashboard
 
 - **Funnel**: how many applications ever reached Applied, Screening, Interview and Offer, and how
@@ -88,8 +116,10 @@ If the job has no description, or no skill from the dictionary is found in it, a
 
 ## Settings
 
-- **AI suggestions (optional)**: shown as Off. This version has no AI; everything works without
-  it.
+- **AI suggestions (optional)**: Off by default. The switch works only when the app runs locally
+  and finds your own `ANTHROPIC_API_KEY`; otherwise it is disabled with "No API key found" (or,
+  in the demo, a note that the demo never calls an AI service). AI can be wrong: check every
+  line. Everything else works without AI.
 - **Your data** and **Limitations**: read these once.
 - **Export**: **Download applications (CSV)** and **Download status history (CSV)** give every
   field. They open in Excel or Google Sheets.

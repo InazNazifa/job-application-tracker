@@ -35,3 +35,16 @@
   with Task Scheduler create and delete commands in `docs/deployment.md` (#13, AC42, AC43).
 - Docs: `docs/limitations.md` and `docs/user-guide.md`; methodology, design, controls, data
   dictionary and testing updated with the matching, dashboard and screen work.
+- AI suggestion logic (`jobs.ai`): key and switch gating, versioned prompt
+  `prompts/suggestions-v1.md`, job text inside neutralised markers, fixed JSON schema, plain
+  messages for every failure, source-line, skill and number checks, `ai_log` counts only, saved
+  demo example; AI evaluation set (20 made-up pairs), runner `scripts/run_evals.py` and fixture
+  results in `evals/results.md` (#14, #16).
+- AI screens (#15, AC31, AC33, AC37, AC39): Settings switch (off by default, enabled only in
+  local mode with a key, otherwise "No API key found"); on the Match page after a comparison,
+  the saved example in demo mode, or a three-step live flow (redaction counts, the exact text
+  in editable boxes, a confirmation tick before Send, Cancel sends nothing), then labelled
+  suggestions with Accept and Reject, a copy box and the dropped count and reasons.
+  `ai.suggest` now looks up `call_model` at call time, so tests can replace it for the whole
+  app. New `docs/maintenance.md`; AI sections in methodology, controls, design, data
+  dictionary, deployment, user guide, limitations and testing.
