@@ -26,7 +26,9 @@ When you save with status Applied, the applied date is today unless you typed on
 follow-up date is 7 days later unless you typed one.
 
 **Find an application.** Under **All applications**, filter by status or source, or type part of
-the company or role in **Search**.
+the company or role in **Search**. With no applications at all, the page says "No applications
+yet. Add one above or import a CSV on Settings." (in the demo: reload the page to get the sample
+data back).
 
 **Open, move and edit.** Pick it in **Open an application**.
 
@@ -45,7 +47,8 @@ Lists applications in Applied, Screening or Interview whose follow-up date has c
 - Pick one under **Act on a follow-up**, then:
   - **Mark done** after you have followed up: the follow-up date is cleared and "Followed up on
     <date>" is added to the notes.
-  - **Postpone** by 1 to 30 days from today.
+  - **Postpone** by 1 to 30 days from today. The number box accepts only whole numbers from 1 to
+    30; the app also refuses any other value.
 - No answer after following up? Move the application to No reply or Withdrawn on the
   Applications page.
 
@@ -57,7 +60,8 @@ Compares one resume with one application's job description, skill by skill.
 
 1. Type a **Version name**, for example "Analyst v2". Each name can be used once.
 2. Upload a `.pdf` or `.docx` file (5 MB at most), or paste the resume text (at least 50
-   characters). If a file is chosen, the pasted text is ignored.
+   characters). If a file is chosen, the pasted text is ignored. The file picker accepts only
+   `.pdf` and `.docx`; another type is refused with "Invalid file extension ... Allowed: ..."
 3. Click **Save resume**. A scanned PDF has no text: paste the text instead.
 
 **Compare**
@@ -71,7 +75,8 @@ Compares one resume with one application's job description, skill by skill.
    - **Mentioned but negated**: resume lines such as "No experience in Tableau". Check that your
      resume says what you mean.
 3. **Rough text overlap** comes last. It is not a hiring score and says nothing about your
-   chances.
+   chances. It is shown even when your resume has no skill from the dictionary, because it only
+   compares the words of the two texts.
 
 If the job has no description, or no skill from the dictionary is found in it, a message says so.
 
@@ -122,15 +127,29 @@ again** to prepare a new request.
   line. Everything else works without AI.
 - **Your data** and **Limitations**: read these once.
 - **Export**: **Download applications (CSV)** and **Download status history (CSV)** give every
-  field. They open in Excel or Google Sheets.
-- **Import applications from CSV**: click **Download the CSV template**, fill one row per
-  application (company, role and status are required), upload it and click **Import**. The report
-  lists every rejected row with its row number and reason; duplicates (same company, role and
-  applied date) are skipped and listed. Fix those rows and import them again.
-- **Delete all my data**: type `DELETE` in capital letters and click the button. Everything is
-  removed and cannot be brought back. Anything else typed deletes nothing.
+  field. They open in Excel or Google Sheets. Text that starts with `=`, `+`, `-` or `@` (for
+  example a company named `-Acme Trading`) is written with an apostrophe in front (`'-Acme
+  Trading`), so a spreadsheet shows it as text instead of running it as a formula. Importing
+  the file again removes the apostrophe.
+- **Import applications from CSV**: click **Download the CSV template** (the column names only),
+  fill one row per application (company, role and status are required) and save it as
+  comma-separated CSV (a semicolon-separated file is refused with a message saying so). Dates:
+  `YYYY-MM-DD`, or `DD/MM/YYYY` (day first, so `05/12/2026` is 5 December). Choose the file
+  (the **Import** button stays disabled until you do) and click **Import**. The report lists
+  every rejected row with its row number and reason; duplicates (same company, role and applied
+  date) are skipped and listed. Fix those rows and import them again.
+- **Delete all my data**: type exactly `DELETE` (capital letters, no spaces) and click the
+  button. Everything is removed and cannot be brought back. Anything else typed deletes nothing.
 
 ## Daily follow-up file (optional, local use)
 
-`python scripts/followups_daily.py` writes today's list to `output/followups-YYYY-MM-DD.txt`.
-`docs/deployment.md` shows how to run it every morning with Windows Task Scheduler.
+From the repository folder, with the same Python as the app:
+
+```
+.venv\Scripts\python scripts\followups_daily.py      # Windows
+.venv/bin/python scripts/followups_daily.py          # macOS / Linux
+```
+
+It writes today's list to `output/followups-YYYY-MM-DD.txt` in the repository (another folder:
+`--output-dir DIR`; another database: `--db PATH`). `docs/deployment.md` shows how to run it
+every morning with Windows Task Scheduler.

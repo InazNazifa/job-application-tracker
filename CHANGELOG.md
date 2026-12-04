@@ -48,3 +48,8 @@
   `ai.suggest` now looks up `call_model` at call time, so tests can replace it for the whole
   app. New `docs/maintenance.md`; AI sections in methodology, controls, design, data
   dictionary, deployment, user guide, limitations and testing.
+- Fixes from the AI pre-UAT dry run (#11): the empty-register message matches each mode (local:
+  add one or import a CSV; demo: reload for the sample), an oversize CSV shows its real size
+  rounded up ("5.01 MB", never "5.00 MB"), a semicolon-separated CSV gets its own message, the
+  delete message says "Type exactly DELETE (capital letters, no spaces)", the import section
+  shows the date rule and why Import is disabled, and the README gives the daily-script command.

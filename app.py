@@ -109,10 +109,10 @@ def table(rows: list[dict], columns: dict[str, str]) -> None:
 
 # ---------------------------------------------------------------- Applications
 
-def page_applications(conn, today: date) -> None:
+def page_applications(conn, today: date, is_demo: bool) -> None:
     st.header("Applications")
     add_form(conn, today)
-    shown = applications_table(conn)
+    shown = applications_table(conn, is_demo)
     if not shown:
         return
     labels = {row["id"]: application_label(row) for row in shown}
@@ -175,7 +175,7 @@ def detail_fields(prefix: str, start: ApplicationForm) -> ApplicationForm:
     )
 
 
-def applications_table(conn) -> list[dict]:
+def applications_table(conn, is_demo: bool) -> list[dict]:
     """Filters and the table (AC3). Returns the rows shown."""
     st.subheader("All applications")
     status_box, source_box, search_box = st.columns(3)
@@ -188,7 +188,7 @@ def applications_table(conn) -> list[dict]:
     except InputError as problem:
         st.error(str(problem))
         return []
-    message = list_message(conn, shown)
+    message = list_message(conn, shown, is_demo)
     if message:
         st.info(message)
         return []
@@ -687,10 +687,15 @@ def import_section(conn, today: date, is_demo: bool) -> None:
     st.subheader("Import applications from CSV")
     if is_demo:
         st.warning(DEMO_NOTICE)
+    st.caption(csv_io.DATES_HINT)
     st.download_button("Download the CSV template", csv_io.template_csv(),
-                       file_name="applications_template.csv", mime="text/csv")
+                       file_name="applications_template.csv", mime="text/csv",
+                       help=f"The column names only. Required: company, role, status. "
+                            f"{csv_io.DATES_HINT}")
     uploaded = st.file_uploader("CSV file (5 MB at most)", type=["csv"],
                                 key=widget_key("import_file"))
+    if uploaded is None:
+        st.caption("Choose a CSV file to enable Import.")
     if st.button("Import", disabled=uploaded is None):
         try:
             result = csv_io.import_applications_csv(conn, uploaded.name, uploaded.getvalue(),
@@ -747,7 +752,7 @@ st.sidebar.markdown(f"Follow-ups: **{due_followups(conn, today).sidebar_label}**
 show_flash()
 
 if page == "Applications":
-    page_applications(conn, today)
+    page_applications(conn, today, is_demo)
 elif page == "Follow-ups":
     page_followups(conn, today)
 elif page == "Match":

@@ -14,11 +14,13 @@ from jobs.csv_io import (
     DUPLICATE_REASON,
     HISTORY_FIELDS,
     MAX_FILE_BYTES,
+    SEMICOLON_MESSAGE,
     TEMPLATE_FIELDS,
     delete_all_data,
     export_applications_csv,
     export_history_csv,
     import_applications_csv,
+    size_text,
     template_csv,
 )
 from jobs.errors import InputError
@@ -214,12 +216,24 @@ def test_windows_excel_encoding_is_read(conn):
     ("photo.csv", b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR", "binary data"),
     ("a.csv", b"name,age\nA,1\n", "missing these columns: company, role, status"),
     ("a.csv", b"\x81\x8d\x8f\x90", "unreadable characters"),
-    ("a.csv", b"x" * (MAX_FILE_BYTES + 1), "over the 5 MB limit (5.00 MB)"),
+    ("a.csv", b"x" * (MAX_FILE_BYTES + 1), "over the 5 MB limit (5.01 MB)"),
+    ("a.csv", b"company;role;status\nA;B;Saved\n", SEMICOLON_MESSAGE),
 ])
 def test_bad_files_give_a_message_and_save_nothing(conn, file_name, data, message):
     with pytest.raises(InputError, match=re.escape(message)):
         import_applications_csv(conn, file_name, data, TODAY)
     assert db.count_applications(conn) == 0
+
+
+def test_size_is_rounded_up_so_an_oversize_file_never_shows_as_5_00():
+    assert size_text(MAX_FILE_BYTES) == "5.00 MB"
+    assert size_text(MAX_FILE_BYTES + 1) == "5.01 MB"
+    assert size_text(int(5.2 * 1024 * 1024)) == "5.20 MB"
+
+
+def test_a_header_with_semicolons_and_commas_gets_the_missing_columns_message(conn):
+    with pytest.raises(InputError, match="missing these columns: role, status"):
+        import_applications_csv(conn, "a.csv", b"company,notes;x\nA,B\n", TODAY)
 
 
 def test_a_file_of_exactly_5_mb_is_accepted(conn):
@@ -244,6 +258,7 @@ def test_delete_with_the_exact_word_empties_every_table(conn):
 def test_anything_else_deletes_nothing(conn, typed):
     fill_every_table(conn)
     before = table_counts(conn)
-    with pytest.raises(InputError, match="Nothing was deleted"):
+    message = "Nothing was deleted. Type exactly DELETE (capital letters, no spaces) to confirm."
+    with pytest.raises(InputError, match=re.escape(message)):
         delete_all_data(conn, typed)
     assert table_counts(conn) == before

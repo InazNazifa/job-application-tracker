@@ -7,6 +7,7 @@ row with the same checks as the Add form (`applications.clean_form`).
 
 import csv
 import io
+import math
 import sqlite3
 from dataclasses import dataclass, field
 from datetime import date
@@ -17,7 +18,7 @@ from jobs.applications import ApplicationForm, clean_form
 from jobs.errors import InputError
 from jobs.status import check_status
 
-MAX_FILE_BYTES = 5 * 1024 * 1024  # AC25: 5 MB
+MAX_FILE_BYTES = 5 * 1024 * 1024  # AC25: 5 MB (counted as 1 MB = 1024 x 1024 bytes)
 APPLICATION_FIELDS = ("id", *db.APPLICATION_COLUMNS)
 HISTORY_FIELDS = ("id", "application_id", "from_status", "to_status", "changed_at")
 # Columns read on import. "id" is not one: imported rows always get new ids.
@@ -28,6 +29,9 @@ FORM_FIELDS = tuple(name for name in TEMPLATE_FIELDS if name != "status")
 # Tab and carriage return are included because spreadsheets also act on them (OWASP advice).
 FORMULA_START = ("=", "+", "-", "@", "\t", "\r")
 DELETE_WORD = "DELETE"
+DATES_HINT = "Dates: YYYY-MM-DD, or DD/MM/YYYY (day first)."
+SEMICOLON_MESSAGE = ("This file seems to use semicolons (;) between values. Save it as "
+                     "comma-separated CSV and try again.")
 DUPLICATE_REASON = "Duplicate: an application with the same company, role and applied date exists."
 
 
@@ -99,8 +103,7 @@ def read_upload(file_name: str, data: bytes) -> str:
     if Path(file_name).suffix.lower() != ".csv":
         raise InputError(f"'{file_name}' is not a .csv file. Please upload a CSV file.")
     if len(data) > MAX_FILE_BYTES:
-        size_mb = len(data) / (1024 * 1024)
-        raise InputError(f"The file is over the 5 MB limit ({size_mb:.2f} MB).")
+        raise InputError(f"The file is over the 5 MB limit ({size_text(len(data))}).")
     if not data.strip():
         raise InputError("The file is empty.")
     # Text files never contain NUL bytes; programs, images and zip files almost always do.
@@ -117,6 +120,12 @@ def read_upload(file_name: str, data: bytes) -> str:
         raise InputError(message) from None
 
 
+def size_text(size_bytes: int) -> str:
+    """Size in MB (same unit as the limit), rounded up to 2 decimals. Rounding up keeps a
+    file just over the limit from showing as "5.00 MB"."""
+    return f"{math.ceil(size_bytes * 100 / (1024 * 1024)) / 100:.2f} MB"
+
+
 def read_rows(text: str) -> tuple[list[str], list[tuple[int, list[str]]]]:
     """Split CSV text into the header (lower case) and (row number, values) per data row.
     Blank rows are skipped and not counted as data rows, but still count in row numbers,
@@ -131,6 +140,9 @@ def read_rows(text: str) -> tuple[list[str], list[tuple[int, list[str]]]]:
         raise InputError("The file is empty.")
     header = [name.strip().lower() for name in numbered[0][1]]
     missing = [name for name in REQUIRED_FIELDS if name not in header]
+    # A semicolon file (Excel with some regional settings) reads as one long column.
+    if missing and len(header) == 1 and ";" in header[0]:
+        raise InputError(SEMICOLON_MESSAGE)
     if missing:
         raise InputError(f"The file is missing these columns: {', '.join(missing)}. "
                          "Download the template to see the expected columns.")
@@ -215,5 +227,6 @@ def import_applications_csv(
 def delete_all_data(conn: sqlite3.Connection, confirmation: str) -> None:
     """Empty every table, but only when the user typed exactly DELETE."""
     if confirmation != DELETE_WORD:
-        raise InputError("Nothing was deleted. Type DELETE in capital letters to confirm.")
+        raise InputError("Nothing was deleted. Type exactly DELETE (capital letters, no spaces) "
+                         "to confirm.")
     db.delete_all(conn)

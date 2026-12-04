@@ -12,7 +12,8 @@ import pytest
 from streamlit.testing.v1 import AppTest
 
 from jobs import db
-from jobs.applications import EMPTY_MESSAGE
+from jobs.applications import EMPTY_DEMO_MESSAGE, EMPTY_MESSAGE
+from jobs.csv_io import DATES_HINT
 from jobs.matching import NO_JOB_TEXT_MESSAGE, OVERLAP_CAPTION
 from jobs.reports import NO_APPLICATIONS_MESSAGE
 
@@ -187,17 +188,30 @@ def test_delete_needs_the_exact_word(app):  # AC26
     assert db.count_applications(app.session_state.conn) == 0
     assert "0 overdue" in sidebar_text(app)
     go_to(app, "Applications")
-    assert EMPTY_MESSAGE in [i.value for i in app.info]
+    assert EMPTY_DEMO_MESSAGE in [i.value for i in app.info]
     go_to(app, "Dashboard")  # AC23: zero applications
     assert NO_APPLICATIONS_MESSAGE in [i.value for i in app.info]
 
 
+def test_local_mode_empty_register_points_to_add_and_import(monkeypatch, tmp_path):  # AC3
+    monkeypatch.setenv("DEMO_MODE", "0")
+    monkeypatch.setenv("JOBS_DB_PATH", str(tmp_path / "jobs.db"))
+    at = AppTest.from_file(APP, default_timeout=90)
+    at.run()
+    assert not at.exception, at.exception
+    assert [i.value for i in at.info] == [EMPTY_MESSAGE]
+
+
 def test_csv_import_shows_the_per_row_report(app):  # AC25
     go_to(app, "Settings")
+    captions = [c.value for c in app.caption]
+    assert DATES_HINT in captions
+    assert "Choose a CSV file to enable Import." in captions
     data = (b"company,role,status,applied_date\n"
             b"New Example Co,Analyst,Applied,2026-11-30\n"
             b",Analyst,Applied,2026-11-30\n")
     app.file_uploader[0].set_value(("mine.csv", data, "text/csv")).run()
+    assert "Choose a CSV file to enable Import." not in [c.value for c in app.caption]
     click(app, "Import")
     assert "Import finished: 1 imported, 1 rejected." in all_text(app)
     report = app.dataframe[0].value

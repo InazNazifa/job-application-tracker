@@ -72,7 +72,19 @@ JOBS_DB_PATH=data/private/jobs.db .venv/bin/streamlit run app.py              # 
 
 `data/private/` and `*.db` are git-ignored. The setting names are listed in `.env.example`;
 the app reads them from the environment (it does not load them from `.env`). See
-`docs/deployment.md` for all settings and the optional daily follow-up job.
+`docs/deployment.md` for all settings.
+
+**Daily follow-up file (optional):** from the repository folder, with the venv's Python:
+
+```
+.venv\Scripts\python scripts\followups_daily.py      # Windows
+.venv/bin/python scripts/followups_daily.py          # macOS / Linux
+```
+
+It writes today's overdue and due-today list to `output/followups-YYYY-MM-DD.txt` in the
+repository (change the folder with `--output-dir DIR`, the database with `--db PATH`; default
+`JOBS_DB_PATH`, else `data/private/jobs.db`). `docs/deployment.md` shows how to run it every
+morning with Windows Task Scheduler.
 
 **Optional AI:** `pip install -r requirements-ai.txt`, put your own key in `.env` as
 `ANTHROPIC_API_KEY=...`, set a monthly spend limit at Anthropic, run in local mode and turn AI on

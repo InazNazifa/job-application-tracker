@@ -14,11 +14,11 @@ commands on every push and pull request (`.github/workflows/ci.yml`).
 
 ## Latest results
 
-Run 2026-12-05 on branch `issue-15-ai-ui` (from `main` at `15bf425`), Windows 10,
+Run 2026-12-05 on branch `issue-11-17-uat-fixes-docs` (from `main` at `b75faea`), Windows 10,
 Python 3.12.14, pytest 9.2.0, ruff 0.17.6, `anthropic` not installed.
 
 ```
-python -m pytest -q    485 passed in 31.21s
+python -m pytest -q    489 passed in 30.26s
 ruff check .           All checks passed!
 ```
 
@@ -29,12 +29,12 @@ ruff check .           All checks passed!
 | `test_redact.py` | 51 |
 | `test_ai.py` | 51 |
 | `test_applications.py` | 43 |
-| `test_csv_io.py` | 31 |
+| `test_csv_io.py` | 34 |
 | `test_followups.py` | 28 |
 | `test_documents.py` | 27 |
 | `test_matching.py` | 25 |
 | `test_demo.py` | 24 |
-| `test_app.py` (screens, Streamlit AppTest) | 21 |
+| `test_app.py` (screens, Streamlit AppTest) | 22 |
 | `test_reports.py` | 15 |
 | `test_app_ai.py` (AI screens, Streamlit AppTest) | 8 |
 | `test_db.py` | 7 |
@@ -43,10 +43,11 @@ ruff check .           All checks passed!
 | `test_no_network.py` | 4 |
 | `test_smoke.py` | 1 |
 
-`test_app.py` runs `app.py` in demo mode with Streamlit's `AppTest` (no browser). The first run
+`test_app.py` runs `app.py` in demo mode with Streamlit's `AppTest` (no browser), plus one
+local-mode run on an empty temporary database. The first run
 in a process imports scikit-learn, so its timeout is 90 s. `test_app_ai.py` runs it in demo mode
 and in local mode on a temporary database with a made-up key and `ai.call_model` replaced by a
-fake that records each call (or fails the test if called, in demo mode). The 29 screen tests
+fake that records each call (or fails the test if called, in demo mode). The 30 screen tests
 take about 25 s in total on the dev machine.
 
 **AI evaluation (AC40), `python scripts/run_evals.py`, saved fixtures, not the live model:**
@@ -86,8 +87,8 @@ counted by hand from the scenario in the test, recounted with plain SQL, or reco
 | AC1 (screen) | Quick path through the Add form saves; an empty company shows "Company is required." and saves nothing | `test_app.py`: `test_quick_path_add_*`, `test_add_without_company_names_the_field_and_saves_nothing` |
 | AC2 | Bad link, 20,001-character job text, invalid or future date, unknown source, wrong type: plain message, nothing saved; limits inclusive; `DD/MM/YYYY` accepted; `<script>` and SQL-injection text stored exactly | `test_applications.py`: `test_bad_input_gives_a_plain_message_and_saves_nothing` (11 cases), `test_limits_are_inclusive`, `test_dates_accept_iso_day_first_and_date_objects`, `test_risky_text_is_stored_exactly_as_typed` |
 | AC2 (display) | `<script>alert(1)</script>` as company and `x'); DROP TABLE applications;--` as role saved through the Add form, shown in the table exactly as typed, no error | `test_app.py`: `test_quick_path_add_stores_risky_text_exactly_and_shows_it_as_plain_text` |
-| AC3 (logic) | List with table columns; filter by status, source, both; case-insensitive search of company or role; wildcards are plain text; empty and no-match messages; edit notes, follow-up date, location | `test_applications.py`: `test_list_*`, `test_filter_by_status_and_source`, `test_search_*`, `test_empty_database_and_no_match_messages`, `test_edit_*` |
-| AC3 (screen) | Add form, filters by source and search, "No applications match", "No applications yet, add one or load the sample" after delete-all | `test_app.py`: `test_quick_path_add_stores_risky_text_exactly_and_shows_it_as_plain_text`, `test_filters_and_search`, `test_delete_needs_the_exact_word` |
+| AC3 (logic) | List with table columns; filter by status, source, both; case-insensitive search of company or role; wildcards are plain text; empty message per mode (local: add or import a CSV; demo: reload for the sample) and no-match message; edit notes, follow-up date, location | `test_applications.py`: `test_list_*`, `test_filter_by_status_and_source`, `test_search_*`, `test_empty_database_and_no_match_messages`, `test_edit_*` |
+| AC3 (screen) | Add form, filters by source and search, "No applications match"; the demo's empty message after delete-all; local mode on an empty file shows "No applications yet. Add one above or import a CSV on Settings." | `test_app.py`: `test_quick_path_add_stores_risky_text_exactly_and_shows_it_as_plain_text`, `test_filters_and_search`, `test_delete_needs_the_exact_word`, `test_local_mode_empty_register_points_to_add_and_import` |
 | AC4 | Exactly 8 statuses; moves match Assumption 6; all 22 allowed moves succeed; all 42 other moves refused with no change to application or history; message lists allowed next statuses | `test_status.py` (all) |
 | AC5 | First history row from nothing; 4 changes give 5 rows newest first; refused move adds no row | `test_applications.py`: `test_history_has_a_row_per_change_newest_first`, `test_first_history_row_is_from_nothing_to_the_starting_status` |
 | AC4, AC5 (screen) | A Saved application offers only Applied and Withdrawn; the move adds a history row shown newest first | `test_app.py`: `test_status_change_offers_allowed_moves_and_adds_history` |
@@ -113,9 +114,9 @@ counted by hand from the scenario in the test, recounted with plain SQL, or reco
 | AC23 | Zero applications; one with no history change; one applied; all in one source. Screen: after delete-all the Dashboard shows "No applications yet" with no error | `test_reports.py`: `test_zero_applications_*`, `test_one_saved_application_*`, `test_one_applied_application`, `test_all_applications_in_one_source`; `test_app.py`: `test_delete_needs_the_exact_word` |
 | AC24 | Every field in order, one row per application and per history row, NULL as empty cell; `=HYPERLINK("http://x","y")`, `+`, `-`, `@` text exported with a leading `'`; dates untouched; empty database gives header only | `test_csv_io.py`: `test_export_has_every_field_and_one_row_per_application`, `test_history_export_has_one_row_per_history_row`, `test_formula_text_is_exported_inert`, `test_export_of_empty_database_is_header_only` |
 | AC24 (screen) | Settings page has "Download applications (CSV)" and "Download status history (CSV)" and renders with no error | `test_app.py`: `test_every_page_renders_in_demo_mode_with_the_overdue_count[Settings]` |
-| AC25 | Export then import into an empty database gives the same applications (including formula text, multi-line text, NULL dates); template header imports once filled; 8 bad rows each listed with row number and one reason, rows_ok + rows_rejected = data rows; one first history row per imported row; duplicates (existing and within the file) skipped and listed; blank lines skipped with spreadsheet row numbers; Windows-1252 file read; empty, blank-only, header-only, `.xlsx`, `.txt`, renamed PNG, missing columns, unreadable bytes and 5 MB + 1 byte refused with a message and nothing saved; exactly 5 MB accepted | `test_csv_io.py`: `test_export_then_import_*`, `test_template_*`, `test_each_bad_row_*`, `test_imported_rows_*`, `test_imported_row_is_stored_as_given_*`, `test_duplicates_*`, `test_header_names_*`, `test_blank_lines_*`, `test_windows_excel_encoding_is_read`, `test_bad_files_give_a_message_and_save_nothing` (9 cases), `test_a_file_of_exactly_5_mb_is_accepted` |
-| AC25 (screen) | A CSV with one good row and one row with no company, uploaded on Settings: "Import finished: 1 imported, 1 rejected." and the report lists row 3 with "Company is required." | `test_app.py`: `test_csv_import_shows_the_per_row_report` |
-| AC26 (logic) | Exactly `DELETE` empties all five tables; empty, `delete`, `Delete`, leading or trailing space, `yes` and `None` delete nothing | `test_csv_io.py`: `test_delete_with_the_exact_word_empties_every_table`, `test_anything_else_deletes_nothing` (7 cases) |
+| AC25 | Export then import into an empty database gives the same applications (including formula text, multi-line text, NULL dates); template header imports once filled; 8 bad rows each listed with row number and one reason, rows_ok + rows_rejected = data rows; one first history row per imported row; duplicates (existing and within the file) skipped and listed; blank lines skipped with spreadsheet row numbers; Windows-1252 file read; empty, blank-only, header-only, `.xlsx`, `.txt`, renamed PNG, missing columns, unreadable bytes, a semicolon-separated file (its own message) and 5 MB + 1 byte ("5.01 MB", size rounded up so it never shows as 5.00) refused with a message and nothing saved; a header with both commas and semicolons gets the missing-columns message; exactly 5 MB accepted | `test_csv_io.py`: `test_export_then_import_*`, `test_template_*`, `test_each_bad_row_*`, `test_imported_rows_*`, `test_imported_row_is_stored_as_given_*`, `test_duplicates_*`, `test_header_names_*`, `test_blank_lines_*`, `test_windows_excel_encoding_is_read`, `test_bad_files_give_a_message_and_save_nothing` (10 cases), `test_size_is_rounded_up_so_an_oversize_file_never_shows_as_5_00`, `test_a_header_with_semicolons_and_commas_gets_the_missing_columns_message`, `test_a_file_of_exactly_5_mb_is_accepted` |
+| AC25 (screen) | Before a file is chosen the import section shows the dates caption and "Choose a CSV file to enable Import."; a CSV with one good row and one row with no company, uploaded on Settings: the caption goes, "Import finished: 1 imported, 1 rejected." and the report lists row 3 with "Company is required." | `test_app.py`: `test_csv_import_shows_the_per_row_report` |
+| AC26 (logic) | Exactly `DELETE` empties all five tables; empty, `delete`, `Delete`, leading or trailing space, `yes` and `None` delete nothing, each with "Nothing was deleted. Type exactly DELETE (capital letters, no spaces) to confirm." | `test_csv_io.py`: `test_delete_with_the_exact_word_empties_every_table`, `test_anything_else_deletes_nothing` (7 cases) |
 | AC26 (screen) | Typing `delete` shows "Nothing was deleted..." and keeps 18 applications; typing `DELETE` empties the database | `test_app.py`: `test_delete_needs_the_exact_word` |
 | AC27 (data and logic) | `DEMO_MODE` / `JOBS_DB_PATH` rule (13 cases) and default path; demo loads 18 applications, every status, one resume, 10+ applications past Saved in one source, chronological histories; overdue (3, 3, 5, 7 days) and due-today follow-ups on three different "today" dates; dates shifted by the days since 2026-12-05; a demo add, status change and delete-all leave the sample files' hashes unchanged and a new session restores the sample; local mode persists in the file and loads no sample; sample companies use made-up words and every email and link is on `example.com` | `test_demo.py` (all) |
 | AC27 (notice) | "Use sample files only. This demo shares a public server." on the Match and Settings pages (the upload pages) in demo mode | `test_app.py`: `test_upload_pages_show_the_demo_notice` (2) |

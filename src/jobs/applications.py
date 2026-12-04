@@ -20,7 +20,10 @@ MAX_LINK = 2_000
 MAX_NOTES = 20_000
 DATE_FORMATS = ("%Y-%m-%d", "%d/%m/%Y")  # ISO, or day-first (Assumption 14)
 
-EMPTY_MESSAGE = "No applications yet, add one or load the sample"
+EMPTY_MESSAGE = "No applications yet. Add one above or import a CSV on Settings."
+# The demo has no load button: its sample comes back with a new browser session.
+EMPTY_DEMO_MESSAGE = ("No applications yet. Add one above, or reload the page (a new browser "
+                      "session) to get the sample data back.")
 NO_MATCH_MESSAGE = "No applications match"
 
 
@@ -214,11 +217,13 @@ def list_applications(
     return db.list_applications(conn, status or None, source or None, search)
 
 
-def list_message(conn: sqlite3.Connection, shown: list[dict]) -> str | None:
+def list_message(conn: sqlite3.Connection, shown: list[dict], is_demo: bool) -> str | None:
     """The message to show instead of an empty table, or None when there are rows."""
     if shown:
         return None
-    return EMPTY_MESSAGE if db.count_applications(conn) == 0 else NO_MATCH_MESSAGE
+    if db.count_applications(conn) > 0:
+        return NO_MATCH_MESSAGE
+    return EMPTY_DEMO_MESSAGE if is_demo else EMPTY_MESSAGE
 
 
 def history(conn: sqlite3.Connection, app_id: int) -> list[dict]:
